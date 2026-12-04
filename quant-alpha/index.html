@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23121a22'/><path d='M5 23 L12 15 L18 19 L27 8' stroke='%236ee7b7' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
-<title>美股 Top-500 量化回测交互浏览器 · v1 / v2 / v3 版本对比</title>
+<title>美股 Top-500 量化回测交互浏览器 · v1 / v2 / v3 / v4 版本对比</title>
 <style>
 :root{--bg:#0b1016;--sidebar:#0e151e;--panel:#121a22;--panel2:#17222c;--border:#253340;--text:#e6edf3;--muted:#8b9cac;--green:#6ee7b7;--blue:#7dd3fc;--amber:#fbbf24;--red:#f87171;--purple:#c4b5fd}
 *{box-sizing:border-box}
@@ -109,7 +109,7 @@ tr:hover td{background:#182430}
 
     <div class="side-card">
       <b>切换技巧</b><br>
-      切换左侧 <b>v3.0 / v2.0 / v1.0</b> 时，页面会保持当前区间与选定交易日，方便同日对比三版持仓、调仓与收益差异。
+      切换左侧 <b>v4.0 / v3.0 / v2.0 / v1.0</b> 时，页面会保持当前区间与选定交易日，方便同日对比四代策略的持仓、调仓与收益差异。
     </div>
 
     <div class="side-foot">
@@ -283,7 +283,7 @@ tr:hover td{background:#182430}
 </div>
 
 <script>
-const VERSIONS = [{"id":"v3","short_name":"v3.0 · 4支柱+PCA风控","tag":"100 因子 · 4 支柱(含Rank) · 因果 PCA 风控","pill_stats":"10Y +23.1% · H-IR +0.87 · LS +6.8%(Sh 0.78)","subtitle":"v3.0 Round-1 冠军版：4 大风险加权支柱（40% Linear + 25% GBDT-Reg + 20% LightGBM LambdaRank@30 + 15% MPS ResMLP）· 100 项因果因子（+6 项深度 1 分钟正交微观结构因子）· 6 个月持续滚动 · 因果滚动 PCA(6)+rv20 风险中性化(γ=0.70) · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L5/L20/RK/M)","turnover_note":"LambdaRank 头部稳定 + 双周期目标 + 10 分片缓冲，日均单边换手压降至 ~3.1%/日（较 v1 降 42%，盈亏平衡成本 161 bp）","sidebar_note":"10 年全面领先：LO30 +23.1% (Sharpe 0.91)、对冲超额 +10.9% (H-IR +0.87, MDD -14.7%)、多空 LS30 +6.8% (Sharpe 0.78)；2026 H1 留出期 LO30 +44.5% / LS30 +27.0% (Sharpe 2.61)。","data_url":"data/v3.a3b","size_mb":3.3},{"id":"v2","short_name":"v2.0 · 半年滚动双周期","tag":"94 因子 · 3 支柱 · 6m 滚动 · y5+20","pill_stats":"10Y IC +0.0205 · 换手 3.8% · 26H1 +55.1%","subtitle":"v2.0 滚动版：3 大支柱等权集成（Linear[Ridge+Huber] + GBDT[LightGBM Huber/L2] + PyTorch MPS ResMLP）· 94 项因果因子（+8 项低共线正交 v2 因子）· 6 个月持续滚动（21 周期）· y5+y20 双周期目标 · 单边 5 bp 扣费","model_col_header":"6模型(R5/H5/R20/L5/L20/M)","turnover_note":"双周期目标 (y5+y20) + 10 分片排名缓冲，日均单边换手进一步压降至 ~3.8%/日（较 v1 下降 30%）","sidebar_note":"10 年全样本 IC (+0.0205) 更高、换手降 30%、2026 H1 留出期 +55.1%；因神经支柱权重占 1/3，2016–2023 回撤略大于 v1。","data_url":"data/v2.a3b","size_mb":3.69},{"id":"v1","short_name":"v1.0 · 年频基线","tag":"86 因子 · 6 架构 · 年频滚动","pill_stats":"10Y +20.5% · H-IR +0.69 · 26H1 +51.6%","subtitle":"v1.0 基线：6 大异构模型等权集成（Ridge + Huber + LightGBM + HistGBM + PyTorch MPS ResMLP + AlphaNet-GRU）· 86 项跨流派因果因子 · 按年滚动（11 折）· 10 分片排名缓冲 · 次日开盘执行 · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L/G/M/A)","turnover_note":"10 分片重叠持仓 + 前 80 名排名缓冲，将日均单边换手控制在 ~5.4%/日（约每 10 天换半仓）","sidebar_note":"10 年对冲信息比 (+0.69) 与回撤 (-15.1%) 更稳健；采用 86 项四大流派因子与按年滚动训练。","data_url":"data/v1.a3b","size_mb":5.18}];
+const VERSIONS = [{"id":"v4","short_name":"v4.0 · +FINRA 卖空流","tag":"102 因子(+FINRA) · 4 支柱 · 因果 PCA","pill_stats":"10Y H-IR +0.89 · LS Sh 0.98 · 26H1 +51.6%","subtitle":"v4.0 外部正交数据源版：在冻结 v3.0 全部架构与超参基础上，仅新增 2 项日频 FINRA Reg SHO 场外卖空流因子（99.7% 覆盖、零幸存者偏差）· 102 项因果因子 · 4 支柱(含 LambdaRank) · 6 个月滚动 · 因果 PCA(6)+rv20 风控 · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L5/L20/RK/M)","turnover_note":"日均单边换手 ~3.24%/日（较 v1 降 40%），多空 LS30 10 年夏普跃升至 0.98（v1 的 3.9 倍）","sidebar_note":"零超参重调纯外源增益：10Y ICIR 跃至 2.97、H-IR 新高 +0.89、多空 LS30 +8.3% (Sharpe 0.98)；2026 H1 锁盒 LO30 +51.6% / 对冲 H-IR +1.57 (MDD -7.7%)。","data_url":"data/v4.a3b","size_mb":3.36},{"id":"v3","short_name":"v3.0 · 4支柱+PCA风控","tag":"100 因子 · 4 支柱(含Rank) · 因果 PCA 风控","pill_stats":"10Y +23.1% · H-IR +0.87 · LS +6.8%(Sh 0.78)","subtitle":"v3.0 Round-1 冠军版：4 大风险加权支柱（40% Linear + 25% GBDT-Reg + 20% LightGBM LambdaRank@30 + 15% MPS ResMLP）· 100 项因果因子（+6 项深度 1 分钟正交微观结构因子）· 6 个月持续滚动 · 因果滚动 PCA(6)+rv20 风险中性化(γ=0.70) · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L5/L20/RK/M)","turnover_note":"LambdaRank 头部稳定 + 双周期目标 + 10 分片缓冲，日均单边换手压降至 ~3.1%/日（较 v1 降 42%，盈亏平衡成本 161 bp）","sidebar_note":"10 年全面领先：LO30 +23.1% (Sharpe 0.91)、对冲超额 +10.9% (H-IR +0.87, MDD -14.7%)、多空 LS30 +6.8% (Sharpe 0.78)；2026 H1 留出期 LO30 +44.5% / LS30 +27.0% (Sharpe 2.61)。","data_url":"data/v3.a3b","size_mb":3.3},{"id":"v2","short_name":"v2.0 · 半年滚动双周期","tag":"94 因子 · 3 支柱 · 6m 滚动 · y5+20","pill_stats":"10Y IC +0.0205 · 换手 3.8% · 26H1 +55.1%","subtitle":"v2.0 滚动版：3 大支柱等权集成（Linear[Ridge+Huber] + GBDT[LightGBM Huber/L2] + PyTorch MPS ResMLP）· 94 项因果因子（+8 项低共线正交 v2 因子）· 6 个月持续滚动（21 周期）· y5+y20 双周期目标 · 单边 5 bp 扣费","model_col_header":"6模型(R5/H5/R20/L5/L20/M)","turnover_note":"双周期目标 (y5+y20) + 10 分片排名缓冲，日均单边换手进一步压降至 ~3.8%/日（较 v1 下降 30%）","sidebar_note":"10 年全样本 IC (+0.0205) 更高、换手降 30%、2026 H1 留出期 +55.1%；因神经支柱权重占 1/3，2016–2023 回撤略大于 v1。","data_url":"data/v2.a3b","size_mb":3.69},{"id":"v1","short_name":"v1.0 · 年频基线","tag":"86 因子 · 6 架构 · 年频滚动","pill_stats":"10Y +20.5% · H-IR +0.69 · 26H1 +51.6%","subtitle":"v1.0 基线：6 大异构模型等权集成（Ridge + Huber + LightGBM + HistGBM + PyTorch MPS ResMLP + AlphaNet-GRU）· 86 项跨流派因果因子 · 按年滚动（11 折）· 10 分片排名缓冲 · 次日开盘执行 · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L/G/M/A)","turnover_note":"10 分片重叠持仓 + 前 80 名排名缓冲，将日均单边换手控制在 ~5.4%/日（约每 10 天换半仓）","sidebar_note":"10 年对冲信息比 (+0.69) 与回撤 (-15.1%) 更稳健；采用 86 项四大流派因子与按年滚动训练。","data_url":"data/v1.a3b","size_mb":5.18}];
 const DATA_CACHE = {};
 
 let activeVersion = null;
