@@ -1,0 +1,1205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230c131c'/><path d='M5 23 L12 15 L18 19 L27 8' stroke='%236ee7b7' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<title>美股 Top-500 量化策略 3D 原理科普 · 因子、风控与交易引擎全景</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+:root{
+  --bg:#060a0f;--bg2:#0b1119;--card:#0f1722;--card2:#14202d;--border:#1e3040;
+  --text:#e6edf5;--muted:#8b9eb2;--green:#6ee7b7;--cyan:#7dd3fc;
+  --amber:#fbbf24;--red:#f87171;--violet:#c4b5fd;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:15px;line-height:1.65;overflow-x:hidden;
+}
+a{color:var(--cyan);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* Top Glass Navbar */
+.topnav{
+  position:sticky;top:0;z-index:50;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  background:rgba(6,10,15,0.82);border-bottom:1px solid rgba(30,48,64,0.85);
+}
+.topnav-in{
+  max-width:1320px;margin:0 auto;padding:12px 24px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+}
+.brand-row{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-0.01em}
+.brand-dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 12px rgba(110,231,183,0.9)}
+.nav-links{display:flex;gap:18px;align-items:center;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.nav-links a{color:var(--muted);transition:color .15s}
+.nav-links a:hover{color:var(--text);text-decoration:none}
+.cta-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;
+  background:linear-gradient(135deg,#13362c,#173348);border:1px solid #3c8671;
+  color:#d9fceb !important;font-weight:650;font-size:12.5px;transition:transform .15s,box-shadow .15s;
+}
+.cta-pill:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(110,231,183,0.2)}
+
+/* Hero Section with Full 3D Three.js Canvas */
+.hero{
+  position:relative;min-height:670px;border-bottom:1px solid var(--border);
+  background:radial-gradient(ellipse 80% 70% at 68% 45%,rgba(22,60,82,0.28),transparent 70%),
+             radial-gradient(ellipse 55% 60% at 20% 25%,rgba(20,76,58,0.18),transparent 70%),
+             var(--bg);
+}
+#hero-canvas-wrap{
+  position:absolute;inset:0;width:100%;height:100%;overflow:hidden;
+}
+#hero-canvas-wrap canvas{display:block;width:100%;height:100%;cursor:grab}
+#hero-canvas-wrap canvas:active{cursor:grabbing}
+.hero-grid{
+  position:relative;z-index:2;max-width:1320px;margin:0 auto;padding:42px 24px 36px;
+  display:grid;grid-template-columns:minmax(0,510px) 1fr;gap:28px;align-items:end;min-height:670px;
+  pointer-events:none;
+}
+.hero-copy{
+  pointer-events:auto;
+  background:linear-gradient(180deg,rgba(8,14,22,0.82),rgba(8,14,22,0.92));
+  border:1px solid rgba(46,74,96,0.75);border-radius:16px;padding:24px 26px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 20px 50px rgba(0,0,0,0.45);
+}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;
+  letter-spacing:0.08em;text-transform:uppercase;color:var(--green);margin-bottom:10px;
+}
+.hero h1{margin:0 0 12px;font-size:32px;line-height:1.22;letter-spacing:-0.025em;font-weight:800}
+.hero h1 span{
+  background:linear-gradient(90deg,var(--green),var(--cyan));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero p{margin:0 0 18px;color:#b2c4d6;font-size:14.5px}
+.hero-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.hk{background:rgba(15,25,36,0.88);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.hk .v{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--green)}
+.hk .l{font-size:11px;color:var(--muted);margin-top:2px}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn-primary,.btn-ghost{
+  display:inline-flex;align-items:center;gap:7px;padding:10px 16px;border-radius:9px;
+  font-weight:650;font-size:13.5px;cursor:pointer;border:1px solid transparent;transition:all .15s;
+}
+.btn-primary{background:linear-gradient(135deg,#1d5c48,#1d4f6b);border-color:#4ca78a;color:#e7fff4}
+.btn-primary:hover{filter:brightness(1.1);text-decoration:none}
+.btn-ghost{background:rgba(15,23,34,0.85);border-color:var(--border);color:var(--text)}
+.btn-ghost:hover{border-color:#4b6a82;background:#162332;text-decoration:none}
+
+/* Hero Right-Side 3D HUD Controls */
+.hero-hud{
+  pointer-events:auto;justify-self:end;align-self:end;width:100%;max-width:440px;
+  background:rgba(9,15,23,0.84);border:1px solid rgba(46,74,96,0.78);border-radius:14px;
+  padding:14px 16px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.hud-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.hud-title{font-size:12px;font-weight:750;letter-spacing:0.06em;text-transform:uppercase;color:var(--cyan)}
+.hud-hint{font-size:11px;color:var(--muted)}
+.mode-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.mode-btn{
+  text-align:left;background:rgba(18,28,40,0.9);border:1px solid var(--border);border-radius:8px;
+  padding:8px 10px;color:var(--muted);cursor:pointer;font:inherit;font-size:12px;transition:all .15s;
+}
+.mode-btn b{display:block;color:var(--text);font-size:12.5px}
+.mode-btn:hover{border-color:#3c5b74;color:var(--text)}
+.mode-btn.active{background:#122c26;border-color:#47987d;box-shadow:0 0 0 1px rgba(110,231,183,0.2) inset}
+.mode-btn.active b{color:#d7fceb}
+.pca-slider-row{
+  display:none;align-items:center;gap:10px;margin:8px 0;padding:8px 10px;
+  border-radius:8px;background:rgba(16,28,39,0.92);border:1px solid #2b4559;font-size:12px;
+}
+.pca-slider-row.show{display:flex}
+.pca-slider-row input[type=range]{flex:1;accent-color:var(--amber)}
+.hud-desc{font-size:12.5px;color:#b8cade;line-height:1.55;min-height:58px}
+.hud-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;padding-top:8px;border-top:1px dashed #223545;font-size:11px;color:var(--muted)}
+.hud-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:0}
+
+/* Main Content Layout */
+.section{max-width:1320px;margin:0 auto;padding:64px 24px}
+.sec-border{border-top:1px solid var(--border)}
+.sec-head{max-width:780px;margin-bottom:28px}
+.sec-num{font-size:11.5px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:var(--green)}
+.sec-head h2{margin:6px 0 8px;font-size:26px;font-weight:780;letter-spacing:-0.02em}
+.sec-head p{margin:0;color:var(--muted);font-size:14.5px}
+
+/* Cards & Grids */
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:13px;padding:20px;
+  min-width:0;transition:border-color .15s;
+}
+.card:hover{border-color:#2e4a62}
+.card.highlight{background:linear-gradient(180deg,#112420,#0f1722);border-color:#3a7e68}
+.ver-badge{
+  display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:750;
+  background:#152534;border:1px solid #2b4459;color:var(--cyan);margin-bottom:10px;
+}
+.card.highlight .ver-badge{background:#16382d;border-color:#449479;color:#d6fceb}
+.metric-big{font-size:25px;font-weight:800;font-variant-numeric:tabular-nums;margin:4px 0}
+.metric-sub{font-size:12.5px;color:var(--muted);line-height:1.6}
+.pos{color:var(--green)}.blu{color:var(--cyan)}.amb{color:var(--amber)}.neg{color:var(--red)}.vio{color:var(--violet)}
+
+/* 3D Scene #2: Microstructure Lab */
+.lab-shell{
+  display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:stretch;
+}
+.lab-canvas-card{
+  position:relative;background:#080e16;border:1px solid var(--border);border-radius:14px;
+  overflow:hidden;min-height:420px;display:flex;flex-direction:column;
+}
+#micro-canvas-wrap{flex:1;position:relative;min-height:365px}
+#micro-canvas-wrap canvas{display:block;width:100%;height:100%;cursor:grab}
+.lab-bar-foot{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:10px 14px;background:rgba(12,19,28,0.92);border-top:1px solid var(--border);font-size:12px;color:var(--muted);
+}
+.lab-controls{display:flex;flex-direction:column;gap:10px}
+.f-item{
+  width:100%;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:11px;
+  padding:12px 14px;cursor:pointer;color:var(--text);font:inherit;transition:all .15s;
+}
+.f-item:hover{border-color:#3a5970;background:#131f2d}
+.f-item.active{background:#122923;border-color:#449178;box-shadow:0 0 0 1px rgba(110,231,183,0.18) inset}
+.f-item-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.f-item-name{font-weight:750;font-size:14px}
+.f-ir{
+  font-size:11.5px;font-weight:750;padding:2px 8px;border-radius:999px;font-variant-numeric:tabular-nums;
+  background:#172736;color:var(--cyan);border:1px solid #2b455b;
+}
+.f-item.active .f-ir{background:#1b3e32;color:var(--green);border-color:#449178}
+.f-item-desc{font-size:12.5px;color:var(--muted);line-height:1.5}
+.lab-detail{
+  margin-top:14px;background:var(--card2);border:1px solid #2b455a;border-radius:12px;padding:16px 18px;
+}
+.lab-detail h3{margin:0 0 6px;font-size:15.5px;color:#eaf5ff}
+.lab-detail p{margin:0;font-size:13.5px;color:#b8cade;line-height:1.65}
+
+/* Factor School Pills + Table */
+.school-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.stab{
+  padding:7px 13px;border-radius:999px;background:var(--card);border:1px solid var(--border);
+  color:var(--muted);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;transition:all .15s;
+}
+.stab:hover{color:var(--text);border-color:#3b5870}
+.stab.active{background:#143028;border-color:#449479;color:#d6fceb}
+.school-card{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:20px}
+.tag-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ftag{
+  padding:5px 10px;border-radius:7px;background:#121e2b;border:1px solid #233749;
+  font-size:12px;color:#cfe0ef;
+}
+.ftag small{color:var(--muted);margin-left:4px}
+
+/* Pillar Bar */
+.pillar-bar{
+  display:flex;height:38px;border-radius:10px;overflow:hidden;border:1px solid var(--border);
+  margin:14px 0 18px;font-size:12.5px;font-weight:750;
+}
+.pb-seg{display:flex;align-items:center;justify-content:center;white-space:nowrap;padding:0 8px}
+
+/* 4-Step Pipeline Flow */
+.pipe-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.pipe-step{
+  position:relative;background:var(--card);border:1px solid var(--border);border-radius:13px;padding:18px;
+}
+.pipe-num{
+  display:inline-flex;width:28px;height:28px;align-items:center;justify-content:center;
+  border-radius:8px;background:#16332a;border:1px solid #3f8a71;color:var(--green);
+  font-weight:800;font-size:13px;margin-bottom:10px;
+}
+.pipe-step h3{margin:0 0 6px;font-size:15px}
+.pipe-step p{margin:0;font-size:13px;color:var(--muted);line-height:1.6}
+
+/* Tables & Quintile Bars */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:11px;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{background:#121d29;color:var(--muted);font-weight:650;padding:10px 12px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:9px 12px;border-bottom:1px solid #172330;text-align:right;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tr:hover td{background:#13202d}
+.qbar-row{display:grid;grid-template-columns:155px 1fr 125px;gap:12px;align-items:center;margin:9px 0;font-size:13px}
+.qbar-track{height:12px;border-radius:999px;background:#111c27;overflow:hidden;border:1px solid #1e3142}
+.qbar-fill{height:100%;border-radius:999px}
+
+/* Honest Disclaimer Footer */
+.disclaimer{
+  padding:16px 20px;border-radius:12px;border:1px solid #4d3e24;background:#1a150e;
+  color:#e7c98f;font-size:13px;line-height:1.65;
+}
+footer{
+  border-top:1px solid var(--border);padding:28px 24px 44px;color:var(--muted);
+  font-size:12.5px;text-align:center;
+}
+
+/* Responsive */
+@media(max-width:1080px){
+  .hero-grid{grid-template-columns:1fr;min-height:auto;padding-top:26px}
+  .hero-hud{max-width:none;justify-self:stretch}
+  .lab-shell{grid-template-columns:1fr}
+  .grid4,.pipe-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:680px){
+  .topnav-in{padding:10px 14px}
+  .nav-links a:not(.cta-pill){display:none}
+  .hero h1{font-size:25px}
+  .hero-copy{padding:18px}
+  .hero-kpis{grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .hk .v{font-size:16px}
+  .grid4,.grid3,.grid2,.pipe-grid{grid-template-columns:1fr}
+  .section{padding:42px 16px}
+  .qbar-row{grid-template-columns:115px 1fr 90px;font-size:12px}
+  .pillar-bar{font-size:10.5px}
+}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <div class="topnav-in">
+    <div class="brand-row">
+      <span class="brand-dot"></span>
+      <span>美股 Top-500 量化引擎 · 3D 原理科普</span>
+    </div>
+    <div class="nav-links">
+      <a href="#evolution">四代演进</a>
+      <a href="#micro-lab">3D 微观结构实验室</a>
+      <a href="#factors">102 因子全景</a>
+      <a href="#pillars">4 支柱模型</a>
+      <a href="#v4-cases">v3→v4 真实案例</a>
+      <a href="#discipline">反过拟合铁律</a>
+      <a class="cta-pill" href="../#v4">进入 2,617 日交互回测浏览器 →</a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO WITH INTERACTIVE 3D THREE.JS ALPHA UNIVERSE -->
+<section class="hero">
+  <div id="hero-canvas-wrap"></div>
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <div class="eyebrow">Three.js Interactive Quant Explainer · v1 → v4</div>
+      <h1>把 102 维因子与暗池资金流<br>变成<span>肉眼可见的 3D 交易引擎</span></h1>
+      <p>
+        从纯日线动量，到 1 分钟高频微观结构，再到 FINRA 场外卖空 X 光与因果 PCA 风险剥离——用交互式 3D 视角看懂每一代策略到底发现了什么信号、为什么 <b>v4 比 v3 更强</b>，以及模型打分如何严格因果地转化为每一笔次日开盘成交。
+      </p>
+      <div class="hero-kpis">
+        <div class="hk"><div class="v">+0.89</div><div class="l">10Y 对冲信息比 H-IR</div></div>
+        <div class="hk"><div class="v">0.98</div><div class="l">10Y 纯多空 LS30 夏普</div></div>
+        <div class="hk"><div class="v">+51.6%</div><div class="l">2026 H1 锁盒 LO30</div></div>
+      </div>
+      <div class="hero-actions">
+        <a class="btn-primary" href="../#v4">打开四版本回测浏览器（查每日持仓）</a>
+        <a class="btn-ghost" href="#micro-lab">探索 3D 1 分钟因子实验室 ↓</a>
+      </div>
+    </div>
+
+    <div class="hero-hud">
+      <div class="hud-head">
+        <span class="hud-title">交互式 3D 场景控制器</span>
+        <span class="hud-hint">可鼠标拖拽旋转 · 滚轮缩放</span>
+      </div>
+      <div class="mode-tabs" id="hero-modes">
+        <button class="mode-btn active" data-mode="universe"><b>1. 102 维因子星云</b>Top-500 截面打分分布</button>
+        <button class="mode-btn" data-mode="pca"><b>2. 因果 PCA(6) 剥离</b>实时拖拽风格中性化 γ</button>
+        <button class="mode-btn" data-mode="finra"><b>3. FINRA X 光换股</b>v3 → v4 排雷与提拔</button>
+        <button class="mode-btn" data-mode="tranche"><b>4. 10 分片缓冲执行</b>#1–30 买入 / #80 缓冲</button>
+      </div>
+      <div class="pca-slider-row" id="pca-slider-row">
+        <span style="white-space:nowrap;color:var(--amber);font-weight:700">风控强度 γ = <span id="pca-gamma-val">0.70</span></span>
+        <input id="pca-gamma" type="range" min="0" max="100" value="70">
+      </div>
+      <div class="hud-desc" id="hero-mode-desc">
+        画面中 500 颗发光节点代表美股流动性前 500 只股票：纵向高度为模型综合 Alpha 打分，顶部翠绿光环为前 30 名多头候选池，底部珊瑚红为后 30 名空头池。
+      </div>
+      <div class="hud-legend">
+        <span><i style="background:#6ee7b7"></i>Top-30 多头 (#1–30)</span>
+        <span><i style="background:#7dd3fc"></i>中间持仓/缓冲带</span>
+        <span><i style="background:#fbbf24"></i>v4 排雷/风险平面</span>
+        <span><i style="background:#f87171"></i>Bottom-30 空头</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 1: 4 GENERATIONS EVOLUTION -->
+<section class="section" id="evolution">
+  <div class="sec-head">
+    <div class="sec-num">01 · Four-Generation Evolution</div>
+    <h2>从 v1 到 v4：每一代只解决一个真正的量化瓶颈</h2>
+    <p>所有指标均为严格滚动样本外（次日开盘成交、单边 5 bp 扣费）；2026 H1（107 个交易日）为完全冻结模型的最终留出锁盒，绝不参与任何调参。</p>
+  </div>
+  <div class="grid4">
+    <div class="card">
+      <span class="ver-badge">v1.0 · 年频基线</span>
+      <div class="metric-big blu">H-IR +0.69</div>
+      <div class="metric-sub">
+        <b>86 项四大流派因子</b> · 6 架构等权 · 按年滚动<br>
+        10Y LO30 <b>+20.54%</b> (夏普 0.84)<br>
+        10Y LS30 <b>+2.76%</b> (夏普 0.25) · 换手 5.39%<br>
+        <span style="color:#9bb2c7">瓶颈：年频更新慢、缺深度 1 分钟结构与统计风控。</span>
+      </div>
+    </div>
+    <div class="card">
+      <span class="ver-badge">v2.0 · 半年滚动双周期</span>
+      <div class="metric-big">IC +0.0205</div>
+      <div class="metric-sub">
+        <b>94 因子 (+8 低共线)</b> · 6m 滚动 · y5+y20 双周期<br>
+        换手压降 30%（<b>3.77%</b>），26H1 LO30 <b>+55.1%</b><br>
+        10Y H-IR +0.56 · 回撤 -19.1%<br>
+        <span style="color:#9bb2c7">教训：神经支柱占 1/3 权重拖累 2016–23 回撤。</span>
+      </div>
+    </div>
+    <div class="card">
+      <span class="ver-badge">v3.0 · 深度 1m + LambdaRank + PCA</span>
+      <div class="metric-big pos">H-IR +0.87</div>
+      <div class="metric-sub">
+        <b>100 因子 (+6 深度 1m 微观结构)</b> · 4 支柱(含 Rank)<br>
+        10Y LO30 <b>+23.12%</b> (夏普 0.91) · MDD <b>-14.7%</b><br>
+        10Y LS30 <b>+6.79%</b> (夏普 0.78) · 换手 <b>3.11%</b><br>
+        <span style="color:#9bb2c7">突破：量价体系内接近边际收益拐点。</span>
+      </div>
+    </div>
+    <div class="card highlight">
+      <span class="ver-badge">v4.0 · +FINRA 暗池卖空 X 光</span>
+      <div class="metric-big pos">H-IR +0.89 · LS 0.98</div>
+      <div class="metric-sub">
+        <b>102 因子 (+2 FINRA Reg SHO 卖空流)</b> · 零超参重调<br>
+        10Y ICIR <b>2.97</b> · 10Y LS30 <b>+8.25%</b> (夏普 <b>0.98</b>)<br>
+        26H1 锁盒 LO30 <b>+51.55%</b> · H-IR <b>+1.57</b> · MDD <b>-7.7%</b><br>
+        <span class="pos">突破：跨出纯 K 线，接入 99.7% 覆盖零偏差外源。</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 2: THREE.JS 3D MICROSTRUCTURE LAB -->
+<section class="section sec-border" id="micro-lab">
+  <div class="sec-head">
+    <div class="sec-num">02 · Interactive 3D Microstructure &amp; Dark-Pool Lab</div>
+    <h2>v3 与 v4 的王牌因子：把一天的 390 根 1 分钟 K 线立体拆开</h2>
+    <p>传统日线只留下开、高、低、收 4 个数字，丢失了 99% 的盘中博弈轨迹。点击右侧任意核心因子，观察左侧 3D 分时柱状场如何实时高亮它所捕捉的真实市场微观结构：</p>
+  </div>
+
+  <div class="lab-shell">
+    <div class="lab-canvas-card">
+      <div id="micro-canvas-wrap"></div>
+      <div class="lab-bar-foot">
+        <span id="micro-stage-lbl"><b>当前高亮：</b>Kyle 价格冲击弹性 · 39 组 10 分钟切片（09:30 → 16:00 ET）</span>
+        <span>鼠标可拖拽旋转 3D 视角</span>
+      </div>
+    </div>
+
+    <div class="lab-controls">
+      <button class="f-item active" data-fac="kyle">
+        <div class="f-item-top"><span class="f-item-name">v3 · Kyle 价格冲击弹性 (hf3_kyle_elast_20d)</span><span class="f-ir">OrthIR -2.67</span></div>
+        <div class="f-item-desc">日内 corr(|1分钟涨跌幅|, ln(1+成交额))：衡量“成交额变大时价格被推着跑的脆弱度”。</div>
+      </button>
+      <button class="f-item" data-fac="jump">
+        <div class="f-item-top"><span class="f-item-name">v3 · 日内跳跃占比 (hf3_jump_ratio_20d)</span><span class="f-ir">OrthIR +2.14</span></div>
+        <div class="f-item-desc">max(|r_1m|) / √Σ(r_1m²)：区分“信息驱动的瞬间跳价”与“全天无序锯齿噪声”。</div>
+      </button>
+      <button class="f-item" data-fac="close10">
+        <div class="f-item-top"><span class="f-item-name">v3 · 尾盘 10 分钟竞价漂移 (hf3_last10m_ret_5d)</span><span class="f-ir">OrthIR -1.19</span></div>
+        <div class="f-item-desc">15:50–16:00 收盘竞价/ETF 被动再平衡造成的短期过度拉升，随后 5 日容易均值回归。</div>
+      </button>
+      <button class="f-item" data-fac="open5">
+        <div class="f-item-top"><span class="f-item-name">v3 · 开盘 5 分钟价格发现 (hf3_open5m_ret_20d)</span><span class="f-ir">OrthIR +1.05</span></div>
+        <div class="f-item-desc">09:30–09:35 集合竞价后隔夜信息与知情买盘的集中释放方向。</div>
+      </button>
+      <button class="f-item" data-fac="smart">
+        <div class="f-item-top"><span class="f-item-name">v3 · 聪明钱量级分桶流 (hf3_smart_flow_5d)</span><span class="f-ir">OrthIR +0.98</span></div>
+        <div class="f-item-desc">成交额最大 20% 分钟的累计收益 − 成交额最小 50% 分钟的收益，分离机构大单与散户噪音。</div>
+      </button>
+      <button class="f-item" data-fac="finra">
+        <div class="f-item-top"><span class="f-item-name">v4 · FINRA 场外卖空 X 光 (ext_svr_20d / 5d)</span><span class="f-ir">OrthIR -3.53</span></div>
+        <div class="f-item-desc">暗池/场外（TRF）卖空成交占比，对 100 项量价因子 R² 仅 0.33，揭示 K 线背后隐藏抛压。</div>
+      </button>
+
+      <div class="lab-detail" id="micro-detail">
+        <h3>Kyle 价格冲击弹性：为什么 OrthIR 高达 -2.67？</h3>
+        <p>当一只股票每次成交额放大、价格就被轻易拉扯剧烈波动（弹性过高），说明盘口深度薄、流动性脆弱、容易被散户情绪或短期流动性冲击过度定价；反之，大资金进出但盘口稳健吸收的股票未来 5–20 日表现显著更优。即使剔除全部 94 个旧因子，独立正交信息比仍达 -2.67。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 3: ALL 102 FACTORS MAP -->
+<section class="section sec-border" id="factors">
+  <div class="sec-head">
+    <div class="sec-num">03 · 102 Causal Factors Taxonomy</div>
+    <h2>102 项因果因子的六大流派地图（全部通过比特级零未来泄漏校验）</h2>
+    <p>系统不是靠单一神奇指标，而是把 6 个低相关性维度拼成互补拼图。点击下方流派切换查看构成逻辑与代表因子（公开原理与概念，不含私有权重与实盘参数）：</p>
+  </div>
+
+  <div class="school-tabs" id="school-tabs">
+    <button class="stab active" data-s="v4_finra">v4 · FINRA 场外卖空流 (2)</button>
+    <button class="stab" data-s="v3_micro">v3 · 深度 1 分钟微观结构 (6)</button>
+    <button class="stab" data-s="v2_lean">v2 · 低共线正交精选 (8)</button>
+    <button class="stab" data-s="v1_hf">v1 · 基础高频微结构 (20)</button>
+    <button class="stab" data-s="v1_umr">v1 · 国信 UMR &amp; 资金流 (18)</button>
+    <button class="stab" data-s="v1_alpha">v1 · Alpha101/191 &amp; 经典量价 (48)</button>
+  </div>
+  <div class="school-card" id="school-panel"></div>
+</section>
+
+<!-- SECTION 4: 4-PILLAR ENSEMBLE & CAUSAL PIPELINE -->
+<section class="section sec-border" id="pillars">
+  <div class="sec-head">
+    <div class="sec-num">04 · Four Heterogeneous Pillars &amp; Execution Pipeline</div>
+    <h2>102 个因子如何投票、剥离风格风险，并变成次日开盘的真实委托？</h2>
+    <p>单一模型总有失效的年份（例如线性模型在 2026 H1 偏弱，但树模型和排序模型极强）。v3/v4 用风险加权的 4 大异构支柱互补，再经严格因果风控与分片缓冲落地。</p>
+  </div>
+
+  <div class="pillar-bar">
+    <div class="pb-seg" style="width:40%;background:#17473a;color:#d6fceb">40% Linear (Ridge + Huber)</div>
+    <div class="pb-seg" style="width:25%;background:#183d57;color:#cfefff">25% GBDT-Reg</div>
+    <div class="pb-seg" style="width:20%;background:#4a3916;color:#fde8a4">20% LambdaRank</div>
+    <div class="pb-seg" style="width:15%;background:#342654;color:#e5d9ff">15% MPS NN</div>
+  </div>
+
+  <div class="grid4" style="margin-bottom:26px">
+    <div class="card">
+      <div style="font-weight:750;color:var(--green);margin-bottom:4px">40% · 线性稳健支柱</div>
+      <div class="metric-sub">Ridge + Huber（y5 与 y5+20 双周期）。10 年 IC 最高、回撤最浅，是全组合的“压舱石”。</div>
+    </div>
+    <div class="card">
+      <div style="font-weight:750;color:var(--cyan);margin-bottom:4px">25% · 梯度提升回归支柱</div>
+      <div class="metric-sub">LightGBM Huber + L2。捕捉因子间非线性交叉（如“高卖空 × 高波动”陷阱）。</div>
+    </div>
+    <div class="card">
+      <div style="font-weight:750;color:var(--amber);margin-bottom:4px">20% · LambdaRank 排序专家</div>
+      <div class="metric-sub">直接优化头部 NDCG@30！不关心第 200 和第 300 名的顺序，专注把前 30 名挑准，单支柱换手仅 1.1%/日。</div>
+    </div>
+    <div class="card">
+      <div style="font-weight:750;color:var(--violet);margin-bottom:4px">15% · 限权神经支柱 (MPS)</div>
+      <div class="metric-sub">Apple Silicon GPU 训练的 2-seed ResMLP（截面 IC 损失）。上限锁死 15%，保留非线性爆发力而不拖累回撤。</div>
+    </div>
+  </div>
+
+  <div class="pipe-grid">
+    <div class="pipe-step">
+      <div class="pipe-num">1</div>
+      <h3>收盘后因果特征快照</h3>
+      <p>仅用截至当日收盘 <code>t</code> 的价格、1 分钟聚合统计与盘后发布的 FINRA 卖空流，绝不触碰未来任何数据。</p>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-num">2</div>
+      <h3>6 个月滚动模型打分</h3>
+      <p>每 6 个月仅用已完全结算的历史（严格扣除 5/20 日 Embargo 隔离带）重训，4 支柱各自截面标准化后按 40/25/20/15 合成。</p>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-num">3</div>
+      <h3>因果 PCA(6)+rv20 去风险</h3>
+      <p>仅用过去 120 日收益率 SVD 隐因子，剔除 70%（γ=0.70）隐性大盘/行业/波动率敞口，把 10 年回撤从 -23.6% 压至 -14.9%。</p>
+    </div>
+    <div class="pipe-step">
+      <div class="pipe-num">4</div>
+      <h3>10 分片 + #80 缓冲执行</h3>
+      <p>次日开盘价成交（单边 5 bp 扣费）：每天只换 1/10 仓位，进前 30 买、跌出前 80 才卖、逆波动率配权，换手较 v1 降 40%。</p>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 5: WHY V4 BEATS V3 + REAL STOCK CASES -->
+<section class="section sec-border" id="v4-cases">
+  <div class="sec-head">
+    <div class="sec-num">05 · Forensic Proof: Why v4 Beats v3</div>
+    <h2>实证拆解：FINRA 卖空流怎样每天改写 6–7 只核心持仓？</h2>
+    <p>把 v4 与 v3 的真实每日 Top-30 / Bottom-30 逐日对比：两者约 <b>80% 持仓相同</b>，差异集中在每天被替换的 6–7 只股票——v4 专门踢掉暗池卖空异常暴涨的“伪强势股”，换入筹码极度干净的真强势股，并在空头端精准命中弱势股。</p>
+  </div>
+
+  <div class="grid2" style="margin-bottom:20px">
+    <div class="card">
+      <h3 style="margin:0 0 10px;font-size:15.5px">FINRA 20日卖空占比（5 分组 · 2016–2025 10年实测）</h3>
+      <div class="qbar-row"><span>Q1 最低卖空占比</span><div class="qbar-track"><div class="qbar-fill" style="width:100%;background:linear-gradient(90deg,#1d6f54,#6ee7b7)"></div></div><span class="pos" style="text-align:right;font-weight:700">+0.338%/5d (~17.0%)</span></div>
+      <div class="qbar-row"><span>Q2 偏低卖空占比</span><div class="qbar-track"><div class="qbar-fill" style="width:87%;background:#3ea89c"></div></div><span style="text-align:right">+0.295%/5d (~14.9%)</span></div>
+      <div class="qbar-row"><span>Q3 中性卖空占比</span><div class="qbar-track"><div class="qbar-fill" style="width:78%;background:#4b86a8"></div></div><span style="text-align:right">+0.265%/5d (~13.3%)</span></div>
+      <div class="qbar-row"><span>Q4 偏高卖空占比</span><div class="qbar-track"><div class="qbar-fill" style="width:64%;background:#a87b32"></div></div><span class="amb" style="text-align:right">+0.215%/5d (~10.8%)</span></div>
+      <div class="qbar-row"><span>Q5 最高卖空占比</span><div class="qbar-track"><div class="qbar-fill" style="width:71%;background:#b84a4a"></div></div><span class="neg" style="text-align:right">+0.240%/5d (~12.1%)</span></div>
+      <div style="margin-top:12px;font-size:12.5px;color:var(--muted)">
+        10 年单因子 Q1−Q5 多空年化差 <b class="pos">+4.9%</b>；在 2026 H1 锁盒更扩大至 <b class="pos">+10.7%</b>。且在多空 Bottom-30 空头端，v4 换入的高卖空股 10 年净胜 v3 原空头 <b class="pos">+0.205%/5d</b>，直接把 10 年 LS30 夏普推至 <b class="pos">0.98</b>。
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 10px;font-size:15.5px">v4 vs v3 每日换股画像（诚实拆解多空两端）</h3>
+      <div style="font-size:13.5px;color:#b8cade;line-height:1.75">
+        • <b>Top-30 多头重合度：77.8%（10年）/ 80.8%（2026 H1）</b><br>
+        • <b>被 v4 踢出多头的股票</b>：平均 <code>SVR20 = +0.68σ</code>（暗池抛压偏重）<br>
+        • <b>被 v4 提拔进多头的股票</b>：平均 <code>SVR20 = -1.11σ ~ -1.38σ</code>（筹码干净）<br>
+        • <b>2026 H1 实际 20 日持仓视角</b>：v4 新换入多头均涨 <b class="pos">+2.77%</b>，而被踢掉的 v3 持仓仅涨 <b>+0.94%</b>（单次换股净胜 <b class="pos">+1.82%/20d</b>）<br>
+        • <b>诚实边界</b>：10 年纯多头 LO30 年化 v4（+22.67%）与 v3（+23.12%）非常接近，v4 的核心优势在于<b>全截面稳定度（ICIR 2.97）、对冲信息比（+0.89）、纯多空夏普（0.98）以及 2024–2026 H1 锁盒显著胜出</b>。
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <h3 style="margin:0 0 10px;font-size:15px;color:var(--amber)">案例组 A · 多头排雷避坑（v3 想买进前 25，v4 见卖空暴涨果断拦下）</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>信号日期</th><th>股票</th><th>v3 → v4 排名</th><th>FINRA SVR20</th><th>随后 5日</th><th>随后 20日</th></tr></thead>
+          <tbody>
+            <tr><td>2026-01-30</td><td><b>FLUT</b></td><td>#18 → <span class="amb">#62</span></td><td class="neg">+1.44σ</td><td class="neg">-8.3%</td><td class="neg"><b>-37.4%</b></td></tr>
+            <tr><td>2025-01-29</td><td><b>ILMN</b></td><td>#19 → <span class="amb">#61</span></td><td class="neg">+1.79σ</td><td class="neg">-4.9%</td><td class="neg"><b>-33.3%</b></td></tr>
+            <tr><td>2026-01-30</td><td><b>IT</b></td><td>#25 → <span class="amb">#91</span></td><td class="neg">+1.66σ</td><td class="neg">-26.1%</td><td class="neg"><b>-25.7%</b></td></tr>
+            <tr><td>2024-01-10</td><td><b>CHTR</b></td><td>#20 → <span class="amb">#76</span></td><td class="neg">+2.38σ</td><td class="neg">-1.1%</td><td class="neg"><b>-22.2%</b></td></tr>
+            <tr><td>2024-11-06</td><td><b>CE</b></td><td>#17 → <span class="amb">#81</span></td><td class="neg">+2.33σ</td><td class="neg">-20.1%</td><td class="neg"><b>-21.1%</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <h3 style="margin:0 0 10px;font-size:15px;color:var(--green)">案例组 B · 提拔干净筹码（v3 排 60 开外买不到，v4 提进前 20 买入）</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>信号日期</th><th>股票</th><th>v3 → v4 排名</th><th>FINRA SVR20</th><th>随后 5日</th><th>随后 10–20日</th></tr></thead>
+          <tbody>
+            <tr><td>2026-05-18</td><td><b>MRVL</b></td><td>#123 → <span class="pos">#20</span></td><td class="pos">-2.28σ</td><td class="pos">+33.0%</td><td class="pos"><b>+93.7% (10d)</b></td></tr>
+            <tr><td>2024-03-05</td><td><b>FCX</b></td><td>#60 → <span class="pos">#19</span></td><td class="pos">-2.41σ</td><td class="pos">+8.8%</td><td class="pos"><b>+30.9% (20d)</b></td></tr>
+            <tr><td>2024-02-02</td><td><b>ICLR</b></td><td>#72 → <span class="pos">#18</span></td><td class="pos">-1.30σ</td><td class="pos">+7.4%</td><td class="pos"><b>+26.1% (20d)</b></td></tr>
+            <tr><td>2024-05-30</td><td><b>ADSK</b></td><td>#67 → <span class="pos">#16</span></td><td class="pos">-1.55σ</td><td class="pos">+7.9%</td><td class="pos"><b>+24.1% (20d)</b></td></tr>
+            <tr><td>2024-03-04</td><td><b>FTI</b></td><td>#69 → <span class="pos">#18</span></td><td class="pos">-2.20σ</td><td class="pos">+2.6%</td><td class="pos"><b>+22.4% (20d)</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 6: ANTI-OVERFITTING & REJECTED LAB -->
+<section class="section sec-border" id="discipline">
+  <div class="sec-head">
+    <div class="sec-num">06 · Scientific Discipline &amp; What We Rejected</div>
+    <h2>真正防止“拟合回测”的，不是调出更漂亮的曲线，而是敢于淘汰看似好听的想法</h2>
+    <p>以下全部改动均在 <code>&lt;=2025</code> 严格对照消融中被证伪并果断放弃，绝不为了凑数字留在系统里：</p>
+  </div>
+
+  <div class="grid3" style="margin-bottom:22px">
+    <div class="card">
+      <div style="font-weight:750;color:var(--red);margin-bottom:6px">✕ 淘汰：波动率调整目标 (y / rv20)</div>
+      <div class="metric-sub">直觉上似乎能提升夏普，实测却把回归变成了“无脑买低波防御股”，10Y IC 由 +0.0195 暴跌至 +0.0150、H-IR 崩溃至 +0.06。</div>
+    </div>
+    <div class="card">
+      <div style="font-weight:750;color:var(--red);margin-bottom:6px">✕ 淘汰：SEC FTD 交割失败指标</div>
+      <div class="metric-sub">单看原始 RawIR = -1.80 看似有效，但对已有 100 项量价因子正交化后 OrthIR 归零（-0.13），属于冗余重复信号，直接剔除。</div>
+    </div>
+    <div class="card">
+      <div style="font-weight:750;color:var(--red);margin-bottom:6px">✕ 暂缓：季频 SEC 财报直接混入 5日 GBDT</div>
+      <div class="metric-sub">虽有真实正交信号（CFO/Assets OrthIR +2.74），但季度更新频率与 5 日换仓错配，树模型易切分静态风格拉大回撤，待独立低频子仓使用。</div>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    <b>诚实研究边界声明：</b>本科普页展示的全部数据、图表与个股案例均来源于离线历史滚动回测模拟（次日开盘价近似成交，单边 5 bp 费用假设，收盘时点因果过滤价格 ≥ $5 且 20 日中位成交额 ≥ $5M，并经 20 bp 4 倍成本压力测试验证）。本页面<b>不构成任何投资建议，不包含实盘交易接口，也不保证未来收益或固定周收益率</b>；2026 H1 仅含 107 个交易日，短期年化方差极大，长期评估请始终以 10 年滚动样本外（2016–2025）为准。
+  </div>
+</section>
+
+<footer>
+  美股 Top-500 宽截面量化研究 · Three.js 3D 交互科普页 ·
+  <a href="../#v4">返回 2,617 日四版本交互回测浏览器（v4 / v3 / v2 / v1）</a>
+</footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// Deterministic PRNG so 3D layouts are reproducible and crisp
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function randn(rng) {
+  const u = Math.max(1e-6, rng()), v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+// ============================================================================
+// 3D SCENE 1: HERO 500-STOCK ALPHA UNIVERSE + PCA PLANE + FINRA X-RAY + TRANCHES
+// ============================================================================
+function initHero3D() {
+  const wrap = document.getElementById('hero-canvas-wrap');
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  } catch (e) {
+    window.__EXPLAINER_WEBGL__ = { ok: false, error: String(e) };
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  wrap.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(44, wrap.clientWidth / Math.max(1, wrap.clientHeight), 0.1, 160);
+  camera.position.set(13.5, 7.2, 16.5);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.enablePan = false;
+  controls.minDistance = 9;
+  controls.maxDistance = 30;
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 0.55;
+  controls.target.set(-2.2, 0.2, 0); // Offset slightly right visually to balance left hero copy
+
+  // Ambient subtle starfield background
+  const bgRng = mulberry32(99);
+  const bgGeo = new THREE.BufferGeometry();
+  const bgPos = new Float32Array(360 * 3);
+  for (let i = 0; i < 360; i++) {
+    bgPos[i * 3] = (bgRng() - 0.5) * 80;
+    bgPos[i * 3 + 1] = (bgRng() - 0.5) * 45;
+    bgPos[i * 3 + 2] = (bgRng() - 0.5) * 80;
+  }
+  bgGeo.setAttribute('position', new THREE.BufferAttribute(bgPos, 3));
+  scene.add(new THREE.Points(bgGeo, new THREE.PointsMaterial({ color: 0x365269, size: 0.14, transparent: true, opacity: 0.45 })));
+
+  // Soft reference floor grid
+  const grid = new THREE.GridHelper(24, 18, 0x1e364a, 0x11202e);
+  grid.position.y = -5.4;
+  grid.material.transparent = true;
+  grid.material.opacity = 0.42;
+  scene.add(grid);
+
+  // Build 500 synthetic-representative Top-500 stocks
+  const N = 500;
+  const rng = mulberry32(4207);
+  const stocks = [];
+  for (let i = 0; i < N; i++) {
+    const betaStyle = randn(rng) * 3.1;   // Latent PCA market/sector style loading (X)
+    const microAxis = randn(rng) * 3.1;   // Liquidity / microstructure axis (Z)
+    const pureAlpha = randn(rng) * 1.45;  // True idiosyncratic alpha
+    const svr = randn(rng);               // FINRA off-exchange short-volume Z-score
+    const rawScore = 0.52 * betaStyle + pureAlpha;
+    const v3Score = pureAlpha + 0.15 * betaStyle;
+    const v4Score = v3Score - 0.55 * svr;
+    stocks.push({ betaStyle, microAxis, pureAlpha, svr, rawScore, v3Score, v4Score });
+  }
+  // Compute v3 & v4 ranks
+  const idxByV3 = stocks.map((_, i) => i).sort((a, b) => stocks[b].v3Score - stocks[a].v3Score);
+  const idxByV4 = stocks.map((_, i) => i).sort((a, b) => stocks[b].v4Score - stocks[a].v4Score);
+  idxByV3.forEach((si, r) => { stocks[si].rk3 = r + 1; });
+  idxByV4.forEach((si, r) => { stocks[si].rk4 = r + 1; });
+
+  // Soft glowing circle sprite texture for crisp WebGL points
+  const spCanvas = document.createElement('canvas');
+  spCanvas.width = 64; spCanvas.height = 64;
+  const sctx = spCanvas.getContext('2d');
+  const grad = sctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.35, 'rgba(255,255,255,0.85)');
+  grad.addColorStop(0.7, 'rgba(255,255,255,0.22)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  sctx.fillStyle = grad;
+  sctx.fillRect(0, 0, 64, 64);
+  const spriteTex = new THREE.CanvasTexture(spCanvas);
+
+  const curPos = new Float32Array(N * 3);
+  const tgtPos = new Float32Array(N * 3);
+  const curCol = new Float32Array(N * 3);
+  const tgtCol = new Float32Array(N * 3);
+  const ptGeo = new THREE.BufferGeometry();
+  ptGeo.setAttribute('position', new THREE.BufferAttribute(curPos, 3));
+  ptGeo.setAttribute('color', new THREE.BufferAttribute(curCol, 3));
+  const ptMat = new THREE.PointsMaterial({
+    size: 0.44, map: spriteTex, vertexColors: true, transparent: true,
+    opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const cloud = new THREE.Points(ptGeo, ptMat);
+  scene.add(cloud);
+
+  // Tilted PCA(6) risk hyperplane mesh (shown in `pca` mode)
+  const planeGeo = new THREE.PlaneGeometry(18, 16, 14, 14);
+  const planeMat = new THREE.MeshBasicMaterial({
+    color: 0xfbbf24, wireframe: true, transparent: true, opacity: 0.0,
+  });
+  const pcaPlane = new THREE.Mesh(planeGeo, planeMat);
+  pcaPlane.rotation.x = -Math.PI / 2;
+  scene.add(pcaPlane);
+
+  // Top-30 & Buffer-80 glowing rings
+  function makeRing(radius, color, y) {
+    const g = new THREE.RingGeometry(radius - 0.06, radius + 0.06, 72);
+    const m = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.55 });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = y;
+    return mesh;
+  }
+  const topRing = makeRing(3.4, 0x6ee7b7, 3.35);
+  const bufRing = makeRing(5.8, 0x7dd3fc, 1.45);
+  const botRing = makeRing(3.4, 0xf87171, -3.35);
+  scene.add(topRing, bufRing, botRing);
+
+  // 10 rotating tranche markers for `tranche` mode
+  const trancheGroup = new THREE.Group();
+  const trancheMats = [];
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2;
+    const m = new THREE.MeshBasicMaterial({ color: k === 0 ? 0x6ee7b7 : 0x38bdf8, transparent: true, opacity: 0.0 });
+    trancheMats.push(m);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(k === 0 ? 0.24 : 0.14, 16, 16), m);
+    orb.position.set(Math.cos(a) * 4.5, 2.4, Math.sin(a) * 4.5);
+    trancheGroup.add(orb);
+  }
+  scene.add(trancheGroup);
+
+  const C_GREEN = new THREE.Color(0x6ee7b7);
+  const C_CYAN  = new THREE.Color(0x67b8e3);
+  const C_MUTED = new THREE.Color(0x314a60);
+  const C_AMBER = new THREE.Color(0xfbbf24);
+  const C_RED   = new THREE.Color(0xf87171);
+
+  let mode = 'universe';
+  let pcaGamma = 0.70;
+  let targetPlaneOpacity = 0.0;
+  let targetPlaneTilt = 0.48;
+  let targetTrancheOpacity = 0.0;
+
+  function computeTargets() {
+    for (let i = 0; i < N; i++) {
+      const s = stocks[i];
+      let x = s.betaStyle * 1.45;
+      let z = s.microAxis * 1.45;
+      let y = s.v4Score * 1.55;
+      let c = C_MUTED;
+
+      if (mode === 'universe') {
+        if (s.rk4 <= 30) {
+          const ang = (s.rk4 / 30) * Math.PI * 2;
+          x = Math.cos(ang) * (1.8 + (s.rk4 % 5) * 0.32);
+          z = Math.sin(ang) * (1.8 + (s.rk4 % 5) * 0.32);
+          y = 3.2 + (30 - s.rk4) * 0.055;
+          c = C_GREEN;
+        } else if (s.rk4 > N - 30) {
+          const idxB = s.rk4 - (N - 30);
+          const ang = (idxB / 30) * Math.PI * 2;
+          x = Math.cos(ang) * (1.8 + (idxB % 5) * 0.32);
+          z = Math.sin(ang) * (1.8 + (idxB % 5) * 0.32);
+          y = -3.2 - idxB * 0.05;
+          c = C_RED;
+        } else if (s.rk4 <= 80) {
+          c = C_CYAN;
+        }
+      } else if (mode === 'pca') {
+        const residTilt = 1.0 - pcaGamma;
+        y = (s.pureAlpha + residTilt * 0.65 * s.betaStyle) * 1.35;
+        if (y > 2.2) c = C_GREEN;
+        else if (y < -2.2) c = C_RED;
+        else c = C_CYAN;
+      } else if (mode === 'finra') {
+        const in3 = s.rk3 <= 30, in4 = s.rk4 <= 30;
+        if (in3 && in4) {
+          const ang = (s.rk4 / 30) * Math.PI * 2;
+          x = Math.cos(ang) * 2.5; z = Math.sin(ang) * 2.5; y = 3.5;
+          c = C_GREEN;
+        } else if (in4 && !in3) {
+          // Promoted by v4 (clean tape, low SVR!)
+          const ang = (i * 1.7) % (Math.PI * 2);
+          x = Math.cos(ang) * 1.4; z = Math.sin(ang) * 1.4; y = 4.55;
+          c = C_GREEN;
+        } else if (in3 && !in4) {
+          // Blocked/dropped by v4 (high FINRA short trap!)
+          const ang = (i * 2.1) % (Math.PI * 2);
+          x = Math.cos(ang) * 4.4; z = Math.sin(ang) * 4.4; y = -2.1;
+          c = C_AMBER;
+        } else if (s.rk4 > N - 30) {
+          y = -3.8; c = C_RED;
+        } else {
+          y = s.v4Score * 0.85; c = C_MUTED;
+        }
+      } else if (mode === 'tranche') {
+        const ang = (i * 0.6180339887 * Math.PI * 2);
+        if (s.rk4 <= 30) {
+          const r = 1.1 + (s.rk4 / 30) * 2.1;
+          x = Math.cos(ang) * r; z = Math.sin(ang) * r; y = 3.35; c = C_GREEN;
+        } else if (s.rk4 <= 80) {
+          const r = 3.6 + ((s.rk4 - 30) / 50) * 2.2;
+          x = Math.cos(ang) * r; z = Math.sin(ang) * r; y = 1.45; c = C_CYAN;
+        } else {
+          const r = 5.5 + ((s.rk4 - 80) / 420) * 4.5;
+          x = Math.cos(ang) * r; z = Math.sin(ang) * r; y = -2.2 - ((s.rk4 - 80) / 420) * 2.2;
+          c = s.rk4 > N - 30 ? C_RED : C_MUTED;
+        }
+      }
+      tgtPos[i * 3] = x; tgtPos[i * 3 + 1] = y; tgtPos[i * 3 + 2] = z;
+      tgtCol[i * 3] = c.r; tgtCol[i * 3 + 1] = c.g; tgtCol[i * 3 + 2] = c.b;
+    }
+
+    targetPlaneOpacity = mode === 'pca' ? 0.28 : 0.0;
+    targetPlaneTilt = (1.0 - pcaGamma) * 0.56;
+    targetTrancheOpacity = mode === 'tranche' ? 0.9 : 0.0;
+    topRing.material.opacity = mode === 'pca' ? 0.12 : 0.62;
+    bufRing.material.opacity = mode === 'tranche' ? 0.72 : (mode === 'universe' ? 0.25 : 0.1);
+    botRing.material.opacity = mode === 'pca' ? 0.12 : 0.48;
+  }
+
+  computeTargets();
+  curPos.set(tgtPos);
+  curCol.set(tgtCol);
+
+  const MODE_DESCS = {
+    universe: '画面中 500 颗发光节点代表美股流动性前 500 只股票：纵向高度为模型综合 Alpha 打分，顶部翠绿光环为前 30 名多头候选池，底部珊瑚红为后 30 名空头池。',
+    pca: '琥珀色网格是过去 120 日收益率提取的隐性风格平面（大盘/行业/高波 Beta）。向右拖动 γ 滑块，直观看到 500 只股票被正交剥离风格倾斜、只保留纯个股 Alpha（γ=0.70 时 10 年最大回撤由 -23.6% 骤降至 -14.9%）。',
+    finra: 'v4 与 v3 有 ~80% 持仓重合（绿环）。但 v4 给模型戴上了 FINRA 暗池卖空 X 光：内圈拔高的亮点是被 v4 提拔的干净筹码（如 MRVL +93.7%、FCX +30.9%），下方琥珀色是被踢出多头的隐藏卖空陷阱（如 FLUT -37.4%、IT -25.7%）。',
+    tranche: '模拟 10 分片重叠持仓 + 前 80 名排名缓冲：每天只轮换 1/10 仓位（外环旋转球体）。必须冲进翠绿 #1–30 才开仓，已持仓股票只要留在青色 #31–80 缓冲带就不卖，将换手率砍掉 40%+。',
+  };
+
+  document.querySelectorAll('#hero-modes .mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#hero-modes .mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+      mode = btn.dataset.mode;
+      document.getElementById('pca-slider-row').classList.toggle('show', mode === 'pca');
+      document.getElementById('hero-mode-desc').textContent = MODE_DESCS[mode];
+      computeTargets();
+    });
+  });
+
+  document.getElementById('pca-gamma').addEventListener('input', (e) => {
+    pcaGamma = Number(e.target.value) / 100;
+    document.getElementById('pca-gamma-val').textContent = pcaGamma.toFixed(2);
+    computeTargets();
+  });
+
+  const clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const t = clock.elapsedTime;
+    const lerp = Math.min(1, dt * 4.5);
+    for (let i = 0; i < N * 3; i++) {
+      curPos[i] += (tgtPos[i] - curPos[i]) * lerp;
+      curCol[i] += (tgtCol[i] - curCol[i]) * lerp;
+    }
+    ptGeo.attributes.position.needsUpdate = true;
+    ptGeo.attributes.color.needsUpdate = true;
+
+    planeMat.opacity += (targetPlaneOpacity - planeMat.opacity) * lerp;
+    pcaPlane.rotation.y += (targetPlaneTilt - pcaPlane.rotation.y) * lerp;
+    trancheGroup.rotation.y = t * 0.45;
+    trancheMats.forEach(m => { m.opacity += (targetTrancheOpacity - m.opacity) * lerp; });
+
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', () => {
+    const w = wrap.clientWidth, h = Math.max(1, wrap.clientHeight);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  });
+  window.__EXPLAINER_WEBGL__ = { ok: true, heroNodes: N };
+}
+
+// ============================================================================
+// 3D SCENE 2: INTRADAY 1-MINUTE MICROSTRUCTURE & DARK-POOL BARSCAPE
+// ============================================================================
+function initMicro3D() {
+  const wrap = document.getElementById('micro-canvas-wrap');
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  } catch (e) {
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  wrap.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, wrap.clientWidth / Math.max(1, wrap.clientHeight), 0.1, 100);
+  camera.position.set(14.5, 9.8, 16.5);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.enablePan = false;
+  controls.minDistance = 10;
+  controls.maxDistance = 28;
+  controls.target.set(0, 1.5, 0);
+
+  scene.add(new THREE.AmbientLight(0x88b4d4, 0.85));
+  const dir = new THREE.DirectionalLight(0xffffff, 1.15);
+  dir.position.set(10, 18, 12);
+  scene.add(dir);
+
+  const floor = new THREE.GridHelper(22, 22, 0x20384c, 0x101c28);
+  scene.add(floor);
+
+  // 39 buckets representing 09:30 -> 16:00 ET (10-min aggregates of 390 1m bars)
+  // Row 0 (z = -1.2): Price-impact / Return magnitude; Row 1 (z = +1.2): Volume / Dark-pool short volume
+  const B = 39;
+  const rng = mulberry32(202606);
+  const bars = [];
+  const boxGeo = new THREE.BoxGeometry(0.36, 1, 0.85);
+  boxGeo.translate(0, 0.5, 0);
+
+  for (let i = 0; i < B; i++) {
+    // Classic U-shaped intraday volume profile + realistic jump spike at bucket 16
+    const uShape = 1.0 + 1.8 * Math.pow((i - 19) / 19, 2);
+    const baseVol = Math.max(0.5, uShape * (0.9 + rng() * 0.7) + (i === 16 ? 2.4 : 0) + (i === 0 ? 1.8 : 0) + (i === 38 ? 2.1 : 0));
+    const baseRet = Math.max(0.35, 0.7 + rng() * 1.4 + (i === 16 ? 3.4 : 0) + (i === 0 ? 1.5 : 0) + (i === 38 ? 1.7 : 0));
+    const x = (i - (B - 1) / 2) * 0.47;
+
+    const matV = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.2, transparent: true, opacity: 0.88 });
+    const meshV = new THREE.Mesh(boxGeo, matV);
+    meshV.position.set(x, 0, 1.0);
+    scene.add(meshV);
+
+    const matR = new THREE.MeshStandardMaterial({ color: 0x6ee7b7, roughness: 0.35, metalness: 0.2, transparent: true, opacity: 0.88 });
+    const meshR = new THREE.Mesh(boxGeo, matR);
+    meshR.position.set(x, 0, -1.0);
+    scene.add(meshR);
+
+    bars.push({
+      i, baseVol, baseRet, meshV, meshR, matV, matR,
+      tgtH_V: baseVol, tgtH_R: baseRet,
+      tgtC_V: new THREE.Color(0x38bdf8), tgtC_R: new THREE.Color(0x6ee7b7),
+    });
+  }
+
+  const DETAILS = {
+    kyle: {
+      stage: 'Kyle 价格冲击弹性（前排：每分钟成交额 · 后排：价格波动幅度同步性）',
+      title: 'Kyle 价格冲击弹性 (hf3_kyle_elast_20d) · OrthIR = -2.67',
+      body: '衡量全天 390 根 1 分钟 K 线里“成交额放大时，价格是否被轻易推着剧烈波动”。弹性过高代表盘口脆弱、容易被散户情绪或流动性冲击推高透支，后续 5–20 日表现显著偏弱；盘口厚实、大单进出价格稳健的股票则得分更高。即使中和全部 94 个旧因子，独立 OrthIR 仍达 -2.67。',
+    },
+    jump: {
+      stage: '日内跳跃占比（高亮盘中第 16 切片的突发性信息跳价脉冲）',
+      title: '日内跳跃占比 (hf3_jump_ratio_20d) · OrthIR = +2.14',
+      body: '计算 max(|r_1m|) / √Σ(r_1m²)。同样的日内总波动率，一种是全天杂乱锯齿震荡（高噪声），另一种是平时安静、由真实新闻/机构扫货触发的一次干净跳跃（高 Jump Ratio）。市场对这种“干净的信息脉冲”往往反应不足，带来持续正向漂移。',
+    },
+    close10: {
+      stage: '尾盘 10 分钟竞价漂移（高亮 15:50–16:00 ET 最右侧两根收盘柱）',
+      title: '尾盘 10 分钟竞价漂移 (hf3_last10m_ret_5d) · OrthIR = -1.19',
+      body: '美股尾盘最后 10 分钟集中了大量 ETF 申赎、指数基金收盘调仓（MOC 订单）与隔夜风控平仓。因被动拥挤买盘在尾盘强行拉高形成的涨幅，往往缺乏基本面支撑，随后 5 个交易日呈现显著的负向均值回归。',
+    },
+    open5: {
+      stage: '开盘 5 分钟价格发现（高亮 09:30–09:35 ET 最左侧开盘脉冲柱）',
+      title: '开盘 5 分钟价格发现 (hf3_open5m_ret_20d) · OrthIR = +1.05',
+      body: '开盘最初 5 分钟是隔夜公告、业绩与宏观消息在连续竞价中集中定价的黄金窗口。20 日平滑后的开盘 5 分钟正向冲击反映持续的知情买方力量，与盘中尾盘噪音形成鲜明对比。',
+    },
+    smart: {
+      stage: '聪明钱量级分桶流（翠绿高亮全天成交额最大的 Top-20% 大单切片）',
+      title: '聪明钱量级分桶流 (hf3_smart_flow_5d) · OrthIR = +0.98',
+      body: '把一天 390 根 1 分钟 K 线按美元成交额排序：取最放量 20% 分钟的累计涨跌，减去最缩量 50% 分钟的累计涨跌。如果一只股票在大单成交时段稳步走强、缩量散户时段横盘或回调，说明机构在有序吸筹。',
+    },
+    finra: {
+      stage: 'FINRA 场外卖空 X 光（前排珊瑚红代表暗池/TRF 隐藏卖空成交占比）',
+      title: 'FINRA 场外卖空 X 光 (ext_svr_20d / 5d) · OrthIR = -3.53',
+      body: '直接切入 1 分钟 K 线完全看不见的维度：每天收盘后 FINRA 披露每只股票在暗池与场外批发商（TRF）上的卖空成交占比。对全部 100 项量价因子 R² 仅 0.33，却在 5+20 日周期打出 -3.53 的惊人正交信息比，直接把 10 年纯多空 LS30 夏普从 0.78 拉升至 0.98。',
+    },
+  };
+
+  function setMicroFactor(key) {
+    const d = DETAILS[key];
+    document.getElementById('micro-stage-lbl').innerHTML = `<b>当前高亮：</b>${d.stage}`;
+    document.getElementById('micro-detail').innerHTML = `<h3>${d.title}</h3><p>${d.body}</p>`;
+
+    const cGreen = new THREE.Color(0x6ee7b7);
+    const cCyan  = new THREE.Color(0x38bdf8);
+    const cDim   = new THREE.Color(0x1f3447);
+    const cAmber = new THREE.Color(0xfbbf24);
+    const cRed   = new THREE.Color(0xf87171);
+
+    // Threshold for top-20% volume bars
+    const sortedV = [...bars].map(b => b.baseVol).sort((a, b) => b - a);
+    const top20Cut = sortedV[Math.floor(B * 0.2)];
+
+    bars.forEach(b => {
+      b.tgtH_V = b.baseVol;
+      b.tgtH_R = b.baseRet;
+      b.tgtC_V.copy(cDim);
+      b.tgtC_R.copy(cDim);
+
+      if (key === 'kyle') {
+        const hi = b.baseVol > 2.1;
+        b.tgtC_V.copy(hi ? cCyan : cDim);
+        b.tgtC_R.copy(hi ? cAmber : cDim);
+        if (hi) b.tgtH_R = b.baseVol * 1.12;
+      } else if (key === 'jump') {
+        if (b.i === 16) {
+          b.tgtH_R = 5.4; b.tgtH_V = 4.2;
+          b.tgtC_R.copy(cGreen); b.tgtC_V.copy(cAmber);
+        } else {
+          b.tgtH_R = b.baseRet * 0.45; b.tgtH_V = b.baseVol * 0.55;
+        }
+      } else if (key === 'close10') {
+        if (b.i >= B - 2) {
+          b.tgtH_V = 4.6; b.tgtH_R = 4.2;
+          b.tgtC_V.copy(cAmber); b.tgtC_R.copy(cRed);
+        } else {
+          b.tgtH_V = b.baseVol * 0.5; b.tgtH_R = b.baseRet * 0.5;
+        }
+      } else if (key === 'open5') {
+        if (b.i <= 1) {
+          b.tgtH_V = 4.8; b.tgtH_R = 4.5;
+          b.tgtC_V.copy(cCyan); b.tgtC_R.copy(cGreen);
+        } else {
+          b.tgtH_V = b.baseVol * 0.5; b.tgtH_R = b.baseRet * 0.5;
+        }
+      } else if (key === 'smart') {
+        if (b.baseVol >= top20Cut) {
+          b.tgtC_V.copy(cGreen); b.tgtC_R.copy(cGreen);
+          b.tgtH_R = b.baseRet * 1.25;
+        } else {
+          b.tgtC_V.copy(cDim); b.tgtC_R.copy(cDim);
+          b.tgtH_V = b.baseVol * 0.45; b.tgtH_R = b.baseRet * 0.45;
+        }
+      } else if (key === 'finra') {
+        b.tgtH_V = b.baseVol * 1.15;
+        b.tgtH_R = b.baseVol * 0.72;
+        b.tgtC_V.copy(cRed);   // Off-exchange short-sale slice
+        b.tgtC_R.copy(cCyan);  // Lit market total volume
+      }
+    });
+  }
+
+  setMicroFactor('kyle');
+  document.querySelectorAll('.lab-controls .f-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.lab-controls .f-item').forEach(b => b.classList.toggle('active', b === btn));
+      setMicroFactor(btn.dataset.fac);
+    });
+  });
+
+  const clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const k = Math.min(1, dt * 6.0);
+    for (const b of bars) {
+      b.meshV.scale.y += (b.tgtH_V - b.meshV.scale.y) * k;
+      b.meshR.scale.y += (b.tgtH_R - b.meshR.scale.y) * k;
+      b.matV.color.lerp(b.tgtC_V, k);
+      b.matR.color.lerp(b.tgtC_R, k);
+    }
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', () => {
+    const w = wrap.clientWidth, h = Math.max(1, wrap.clientHeight);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  });
+}
+
+// ============================================================================
+// INTERACTIVE 102-FACTOR TAXONOMY TABS
+// ============================================================================
+const SCHOOLS = {
+  v4_finra: {
+    title: 'v4 新增 · FINRA Reg SHO 场外卖空流（2 项 · 零幸存者偏差 · 99.7% 覆盖）',
+    desc: '唯一跳出纯 OHLCV 价格成交量的外部官方数据源。每日盘后发布，覆盖 2010–2026 全部 4,131 个交易日，与现有 100 项量价因子共线性 R² 仅 0.33，在多头端排雷、在空头端精准抓弱势股。',
+    tags: [
+      ['ext_svr_20d', '20日场外卖空占比 · OrthIR -3.53'],
+      ['ext_svr_5d', '5日场外卖空占比 · OrthIR -3.04'],
+    ],
+  },
+  v3_micro: {
+    title: 'v3 新增 · 深度 1 分钟正交微观结构（6 项 · 从 66 季度原始 1 分钟包直提）',
+    desc: '全量扫描 340 万条日内 1 分钟样本，先算 24 项严格拆股免疫的微观结构候选，再在 Dev 2016–2023 对已有 94 因子全量正交化，仅保留 6 项独立 OrthIR 最高的精品（100f 一致击败嘈杂的 118f）。',
+    tags: [
+      ['hf3_kyle_elast_20d', 'Kyle 价格冲击弹性 · OrthIR -2.67'],
+      ['hf3_jump_ratio_20d', '日内跳跃占比 · OrthIR +2.14'],
+      ['hf3_last10m_ret_5d', '尾盘10分钟漂移 · OrthIR -1.19'],
+      ['hf3_last10m_vs_20d', '尾盘漂移短期冲击 · OrthIR +1.13'],
+      ['hf3_open5m_ret_20d', '开盘5分钟价格发现 · OrthIR +1.05'],
+      ['hf3_smart_flow_5d', '聪明钱大单vs小单流 · OrthIR +0.98'],
+    ],
+  },
+  v2_lean: {
+    title: 'v2 新增 · 43 选 8 低共线正交精选（8 项 · 跨波动/偏度/隔夜拉锯）',
+    desc: '从学术界经典的残差动量、Frog-in-the-Pan 路径连续性、波动率的波动率、下行 Beta 与隔夜/日内拉锯中精筛出 8 项低共线因子。',
+    tags: [
+      ['fip_60d / fip_120d', 'Frog-in-the-Pan 温水煮青蛙连续动量'],
+      ['hf_vol_of_vol_20d', '高频波动率的波动率'],
+      ['daily_skew_60d', '60日收益率偏度'],
+      ['downside_beta_60d', '大盘下跌日条件 Beta'],
+      ['on_minus_id_mom_12_1', '隔夜动量 − 日内动量拉锯'],
+      ['on_vol_share_20d', '隔夜波动占比'],
+      ['amihud_shock_5_20', 'Amihud 流动性冲击'],
+    ],
+  },
+  v1_hf: {
+    title: 'v1 基础 · 高频已实现波动与早尾盘结构（20 项）',
+    desc: '利用 1 分钟高频 K 线计算上行/下行半方差、已实现偏度、量价相关性以及开盘/尾盘 30 分钟收益与成交占比。',
+    tags: [
+      ['rv_1m / rv_up / rv_down', '1分钟已实现波动与上下行半方差'],
+      ['intraday_skew', '日内高频收益偏度'],
+      ['pv_corr / rv_corr', '分钟级量价与收益-成交量相关性'],
+      ['first_30m / last_30m', '早盘与尾盘 30 分钟收益及成交占比'],
+    ],
+  },
+  v1_umr: {
+    title: 'v1 基础 · 国信 UMR 统一动量反转与多尺度资金流（18 项）',
+    desc: '借鉴国信证券 UMR 框架，用成交额/换手与波动状态动态调制动量与反转，区分“缩量回调真机会”与“放量派发假突破”。',
+    tags: [
+      ['UMR 20d / 60d / 120d', '换手与波动调制的统一动量反转'],
+      ['VWAP 偏离与收盘位置', '日内成本锚定与尾盘承接强度'],
+      ['多周期成交额突变', '5日 vs 20日 / 60日资金活跃度比'],
+    ],
+  },
+  v1_alpha: {
+    title: 'v1 基础 · WorldQuant Alpha101 / 国泰君安 191 & 经典量价（48 项）',
+    desc: '经过因果拆股复权与截面标准化清洗的经典截面量价因子库，覆盖中长期动量（12-1 月）、短期反转（5 日）、振幅与流动性衰减。',
+    tags: [
+      ['Alpha101 (#6/#12/#26/#41...)', '经典量价秩相关与日内结构表达式'],
+      ['12-1 动量 & 5日短期反转', '跨月趋势与周度过度反应修复'],
+      ['多周期波动率 & 特质波动', '低波异象与风险调整收益'],
+      ['流动性与 Amihud 指标', '美元成交额深度与冲击成本代理'],
+    ],
+  },
+};
+
+function renderSchool(key) {
+  const s = SCHOOLS[key];
+  const tagsHtml = s.tags.map(([n, d]) => `<span class="ftag"><b>${n}</b><small>${d}</small></span>`).join('');
+  document.getElementById('school-panel').innerHTML = `
+    <h3 style="margin:0 0 8px;font-size:17px">${s.title}</h3>
+    <p style="margin:0;color:#b2c4d6;font-size:13.8px">${s.desc}</p>
+    <div class="tag-grid">${tagsHtml}</div>
+  `;
+}
+renderSchool('v4_finra');
+document.querySelectorAll('#school-tabs .stab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#school-tabs .stab').forEach(b => b.classList.toggle('active', b === btn));
+    renderSchool(btn.dataset.s);
+  });
+});
+
+initHero3D();
+initMicro3D();
+window.__EXPLAINER_READY__ = true;
+</script>
+</body>
+</html>
