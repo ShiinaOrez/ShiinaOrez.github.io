@@ -63,8 +63,11 @@ input[type=text],select{background:var(--panel);border:1px solid var(--border);c
 .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-top:14px}
 .card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .card h2{margin:0;font-size:15.5px;font-weight:650}.card small{color:var(--muted);font-size:12px}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.lchip{display:inline-flex;align-items:center;padding:3px 8px;border-radius:14px;border:1px solid #2b3d4d;background:#131d27;color:var(--text);cursor:pointer;font-size:11.5px;transition:opacity .15s,border-color .15s}
+.lchip.off{opacity:0.35;color:var(--muted);border-color:#1c2935}
+.lchip:hover{border-color:#4b6a82}
 .chart-box{position:relative;width:100%}
 canvas{display:block;width:100%;border-radius:6px;background:#0e151d;cursor:crosshair}
 .tip{position:absolute;pointer-events:none;background:rgba(13,20,28,0.95);border:1px solid #3c5468;border-radius:7px;padding:8px 11px;font-size:12px;line-height:1.55;display:none;z-index:10;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,0.45)}
@@ -166,11 +169,13 @@ tr:hover td{background:#182430}
             <h2>1. 策略收益 vs 大盘涨跌 &amp; 累计超额收益（单边 5 bp 扣费后）</h2>
             <small>区间内均以起点 = 1.00 归一化；点击曲线任意位置可定位到该交易日的具体持仓与交易明细</small>
           </div>
-          <div class="legend">
-            <span><i style="background:#6ee7b7"></i>策略 LO30（选前30·10分片缓冲）</span>
-            <span><i style="background:#7dd3fc"></i>大盘基准（Top-500 等权）</span>
-            <span><i style="background:#fbbf24"></i>纯超额收益（LO30 对冲大盘）</span>
-            <span><i style="background:#c4b5fd"></i>多空市场中性 LS30</span>
+          <div class="legend" id="nav-legend">
+            <button class="lchip" data-series="lo"><i style="background:#6ee7b7"></i><span id="leg-lo">策略 LO</span></button>
+            <button class="lchip" data-series="ew"><i style="background:#7dd3fc"></i>Top-500 等权</button>
+            <button class="lchip" data-series="sp"><i style="background:#fb923c"></i>标普 500 (S&amp;P 500)</button>
+            <button class="lchip" data-series="nq"><i style="background:#f472b6"></i>纳斯达克 (NASDAQ)</button>
+            <button class="lchip" data-series="he"><i style="background:#fbbf24"></i>纯超额收益</button>
+            <button class="lchip" data-series="ls"><i style="background:#c4b5fd"></i><span id="leg-ls">多空 LS</span></button>
           </div>
         </div>
         <div class="chart-box">
@@ -289,6 +294,11 @@ tr:hover td{background:#182430}
 <script>
 const VERSIONS = [{"id":"v5","short_name":"v5.0 · 组合风控升级","tag":"LO50 · PCA(10) · 聚类≤20% · 相关性惩罚","pill_stats":"10Y H-IR +1.17 · H-MDD -6.6% · 26 LS50 Sh 1.38","subtitle":"v5.0 机构级组合与风险控制版（冻结 v4.0 102 因子 Alpha，严格在 ≤2025 选型后一次性开箱 2026 双锁盒）：LO50 宽分散（单股≤3.5%）· 因果 PCA(10)+rv20 (γ=0.85) · 因果聚类上限 20% · 去市场相关性惩罚 0.50 · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L5/L20/RK/M)","turnover_note":"LO50 10 分片缓冲（前 110 名），日均单边换手 ~3.58%/日；10 年相对最大回撤从 -14.9% 砍半至 -6.6%，2026 H2 盲测相对回撤少跌 9.1%","sidebar_note":"纯组合层零泄露升级：10Y H-IR 从 +0.84 跃至 +1.17、H-MDD 从 -14.9% 砍至 -6.6%（Calmar 1.14）；2026 H2 盲测 ICIR +4.25、LO50 较 v4 少跌 6.1%，多空 LS50 全年 +7.5%（Sharpe 1.38，MDD 仅 -4.0%）。","data_url":"data/v5.a3b","size_mb":5.73},{"id":"v4","short_name":"v4.0 · +FINRA 卖空流","tag":"102 因子(+FINRA) · 4 支柱 · 延至 2026-12","pill_stats":"10Y H-IR +0.89 · 26H2 ICIR +3.47 / LS +8.5%","subtitle":"v4.0 外部正交数据源版（已用离线 Databento EQUS.MINI + FINRA 延展至 2026-12-04）：102 项因果因子· 4 支柱(含 LambdaRank) · 6 个月滚动 · 因果 PCA(6)+rv20 风控 · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L5/L20/RK/M)","turnover_note":"日均单边换手 ~3.2%/日（较 v1 降 40%），多空 LS30 10 年夏普 0.98；2026 全年 LS30 +9.5% (Sharpe 0.93)","sidebar_note":"10Y ICIR 2.97 / H-IR +0.89 / LS30 Sh 0.98；2026 H2 第二锁盒盲测（6/8–12/4）信号依然强劲（ICIR +3.47、多空 LS30 +8.5%），但纯多头 LO30 在 10 月 AI 硬件动量踩踏中单月回撤 -12.9%。","data_url":"data/v4.a3b","size_mb":3.5},{"id":"v3","short_name":"v3.0 · 4支柱+PCA风控","tag":"100 因子 · 4 支柱(含Rank) · 因果 PCA 风控","pill_stats":"10Y +23.1% · H-IR +0.87 · LS +6.8%(Sh 0.78)","subtitle":"v3.0 Round-1 冠军版：4 大风险加权支柱（40% Linear + 25% GBDT-Reg + 20% LightGBM LambdaRank@30 + 15% MPS ResMLP）· 100 项因果因子（+6 项深度 1 分钟正交微观结构因子）· 6 个月持续滚动 · 因果滚动 PCA(6)+rv20 风险中性化(γ=0.70) · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L5/L20/RK/M)","turnover_note":"LambdaRank 头部稳定 + 双周期目标 + 10 分片缓冲，日均单边换手压降至 ~3.1%/日（较 v1 降 42%，盈亏平衡成本 161 bp）","sidebar_note":"10 年全面领先：LO30 +23.1% (Sharpe 0.91)、对冲超额 +10.9% (H-IR +0.87, MDD -14.7%)、多空 LS30 +6.8% (Sharpe 0.78)；2026 H1 留出期 LO30 +44.5% / LS30 +27.0% (Sharpe 2.61)。","data_url":"data/v3.a3b","size_mb":3.3},{"id":"v2","short_name":"v2.0 · 半年滚动双周期","tag":"94 因子 · 3 支柱 · 6m 滚动 · y5+20","pill_stats":"10Y IC +0.0205 · 换手 3.8% · 26H1 +55.1%","subtitle":"v2.0 滚动版：3 大支柱等权集成（Linear[Ridge+Huber] + GBDT[LightGBM Huber/L2] + PyTorch MPS ResMLP）· 94 项因果因子（+8 项低共线正交 v2 因子）· 6 个月持续滚动（21 周期）· y5+y20 双周期目标 · 单边 5 bp 扣费","model_col_header":"6模型(R5/H5/R20/L5/L20/M)","turnover_note":"双周期目标 (y5+y20) + 10 分片排名缓冲，日均单边换手进一步压降至 ~3.8%/日（较 v1 下降 30%）","sidebar_note":"10 年全样本 IC (+0.0205) 更高、换手降 30%、2026 H1 留出期 +55.1%；因神经支柱权重占 1/3，2016–2023 回撤略大于 v1。","data_url":"data/v2.a3b","size_mb":3.69},{"id":"v1","short_name":"v1.0 · 年频基线","tag":"86 因子 · 6 架构 · 年频滚动","pill_stats":"10Y +20.5% · H-IR +0.69 · 26H1 +51.6%","subtitle":"v1.0 基线：6 大异构模型等权集成（Ridge + Huber + LightGBM + HistGBM + PyTorch MPS ResMLP + AlphaNet-GRU）· 86 项跨流派因果因子 · 按年滚动（11 折）· 10 分片排名缓冲 · 次日开盘执行 · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L/G/M/A)","turnover_note":"10 分片重叠持仓 + 前 80 名排名缓冲，将日均单边换手控制在 ~5.4%/日（约每 10 天换半仓）","sidebar_note":"10 年对冲信息比 (+0.69) 与回撤 (-15.1%) 更稳健；采用 86 项四大流派因子与按年滚动训练。","data_url":"data/v1.a3b","size_mb":5.18}];
 const DATA_CACHE = {};
+let BM_READY = false;
+const BM_SP = new Map();
+const BM_NQ = new Map();
+let BM_DATES = [];
+const activeNavSeries = new Set(['lo', 'ew', 'sp', 'nq', 'he', 'ls']);
 
 let activeVersion = null;
 let DATA = null, SYMS = [], SERIES = [], HOLDINGS = [], TRADES = [], FACTORS = [];
@@ -297,6 +307,45 @@ let viewStart = 0, viewEnd = 0, selectedIdx = 0;
 let factorMode = 'exposure';
 let activeFactors = new Set([0, 1, 2, 3, 5]);
 let openModalSymName = null;
+
+async function ensureBenchmarks() {
+  if (BM_READY) return;
+  try {
+    const resp = await fetch('data/benchmarks.json');
+    if (!resp.ok) return;
+    const obj = await resp.json();
+    BM_DATES = obj.dates || [];
+    for (let i = 0; i < BM_DATES.length; i++) {
+      BM_SP.set(BM_DATES[i], obj.sp500[i]);
+      BM_NQ.set(BM_DATES[i], obj.nasdaq[i]);
+    }
+    BM_READY = true;
+  } catch (e) { console.warn('Benchmarks unavailable:', e); }
+}
+
+function getBmClose(map, dateInt) {
+  if (map.has(dateInt)) return map.get(dateInt);
+  // Fallback to latest available trading date <= dateInt
+  let lo = 0, hi = BM_DATES.length - 1, ans = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (BM_DATES[mid] <= dateInt) { ans = mid; lo = mid + 1; } else { hi = mid - 1; }
+  }
+  return ans >= 0 ? map.get(BM_DATES[ans]) : null;
+}
+
+function getBmBase(map, startIdx) {
+  if (!BM_READY || !SERIES.length) return null;
+  if (startIdx > 0) return getBmClose(map, SERIES[startIdx - 1][0]);
+  // Before SERIES[0] (2016-01-04), anchor strictly to previous close (2015-12-31)
+  const firstD = SERIES[0][0];
+  let lo = 0, hi = BM_DATES.length - 1, ans = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (BM_DATES[mid] < firstD) { ans = mid; lo = mid + 1; } else { hi = mid - 1; }
+  }
+  return ans >= 0 ? map.get(BM_DATES[ans]) : getBmClose(map, firstD);
+}
 
 function _readIntStream(u8, off, n, dt, shuf) {
   let out;
@@ -503,11 +552,21 @@ function calcSpanStats(s, e) {
 
 function renderKPIs() {
   const st = calcSpanStats(viewStart, viewEnd);
+  const loLbl = activeVersion === 'v5' ? 'LO50' : 'LO30';
+  const lsLbl = activeVersion === 'v5' ? 'LS50' : 'LS30';
+  let idxNote = '';
+  if (BM_READY && SERIES.length) {
+    const bSp = getBmBase(BM_SP, viewStart), eSp = getBmClose(BM_SP, SERIES[viewEnd][0]);
+    const bNq = getBmBase(BM_NQ, viewStart), eNq = getBmClose(BM_NQ, SERIES[viewEnd][0]);
+    if (bSp && eSp && bNq && eNq) {
+      idxNote = ` · 标普500 ${fmtPct(eSp / bSp - 1, 1)} · 纳指 ${fmtPct(eNq / bNq - 1, 1)}`;
+    }
+  }
   const cards = [
-    { lbl: '策略 LO30 累计 / 年化 (5bp)', val: fmtPct(st.cumLo), cls: st.cumLo >= 0 ? 'pos' : 'neg', note: `年化 ${fmtPct(st.annLo)} · 夏普 ${st.shLo.toFixed(2)} · 回撤 ${fmtPct(st.mddLo,1)}` },
-    { lbl: '大盘 Top-500 等权 累计 / 年化', val: fmtPct(st.cumEw), cls: 'blu', note: `年化 ${fmtPct(st.annEw)} · 回撤 ${fmtPct(st.mddEw,1)} · ${st.n} 交易日` },
-    { lbl: '纯超额收益 (LO30 对冲大盘)', val: fmtPct(st.cumHe), cls: st.cumHe >= 0 ? 'amb' : 'neg', note: `年化超额 ${fmtPct(st.annHe)} · 信息比 ${st.irHe.toFixed(2)} · 回撤 ${fmtPct(st.mddHe,1)}` },
-    { lbl: '多空市场中性 LS30 (5bp)', val: fmtPct(st.cumLs), cls: st.cumLs >= 0 ? 'pos' : 'neg', note: `年化 ${fmtPct(st.annLs)} · 零大盘敞口参考` },
+    { lbl: `策略 ${loLbl} 累计 / 年化 (5bp)`, val: fmtPct(st.cumLo), cls: st.cumLo >= 0 ? 'pos' : 'neg', note: `年化 ${fmtPct(st.annLo)} · 夏普 ${st.shLo.toFixed(2)} · 回撤 ${fmtPct(st.mddLo,1)}` },
+    { lbl: '大盘基准 · Top-500 / 标普 / 纳指', val: fmtPct(st.cumEw), cls: 'blu', note: `Top-500 等权年化 ${fmtPct(st.annEw)}${idxNote}` },
+    { lbl: `纯超额收益 (${loLbl} 对冲大盘)`, val: fmtPct(st.cumHe), cls: st.cumHe >= 0 ? 'amb' : 'neg', note: `年化超额 ${fmtPct(st.annHe)} · 信息比 ${st.irHe.toFixed(2)} · 回撤 ${fmtPct(st.mddHe,1)}` },
+    { lbl: `多空市场中性 ${lsLbl} (5bp)`, val: fmtPct(st.cumLs), cls: st.cumLs >= 0 ? 'pos' : 'neg', note: `年化 ${fmtPct(st.annLs)} · 零大盘敞口参考` },
     { lbl: '交易频率 · 日均单边换手', val: st.avgTo.toFixed(2) + '%/日', cls: '', note: `约 ${(st.avgTo * 5).toFixed(1)}%/周 · 平均持股 ~${(100 / Math.max(st.avgTo, 0.1)).toFixed(0)} 交易日` },
     { lbl: '区间实质调仓总笔数', val: (st.buys + st.sells + st.rebs).toLocaleString(), cls: '', note: `新开仓 ${st.buys} · 清仓 ${st.sells} · 加减仓 ${st.rebs}` },
   ];
@@ -543,13 +602,34 @@ function drawNavChart(hoverI = null) {
   const bEw = viewStart > 0 ? SERIES[viewStart-1][2] : 1.0;
   const bHe = viewStart > 0 ? SERIES[viewStart-1][3] : 1.0;
   const bLs = viewStart > 0 ? SERIES[viewStart-1][4] : 1.0;
+  const bSp = getBmBase(BM_SP, viewStart);
+  const bNq = getBmBase(BM_NQ, viewStart);
 
+  const seriesKeys = ['lo', 'ew', 'he', 'ls', 'sp', 'nq'];
+  const lines = { lo: [], ew: [], he: [], ls: [], sp: [], nq: [] };
   let minV = Infinity, maxV = -Infinity;
-  const lines = [[], [], [], []];
   for (let i = viewStart; i <= viewEnd; i++) {
-    const vals = [SERIES[i][1]/bLo, SERIES[i][2]/bEw, SERIES[i][3]/bHe, SERIES[i][4]/bLs];
-    vals.forEach((v, k) => { lines[k].push(v); if (v < minV) minV = v; if (v > maxV) maxV = v; });
+    const dInt = SERIES[i][0];
+    const spC = bSp ? getBmClose(BM_SP, dInt) : null;
+    const nqC = bNq ? getBmClose(BM_NQ, dInt) : null;
+    const vals = {
+      lo: SERIES[i][1] / bLo,
+      ew: SERIES[i][2] / bEw,
+      he: SERIES[i][3] / bHe,
+      ls: SERIES[i][4] / bLs,
+      sp: (bSp && spC) ? (spC / bSp) : null,
+      nq: (bNq && nqC) ? (nqC / bNq) : null,
+    };
+    for (const key of seriesKeys) {
+      const v = vals[key];
+      lines[key].push(v);
+      if (v !== null && activeNavSeries.has(key)) {
+        if (v < minV) minV = v;
+        if (v > maxV) maxV = v;
+      }
+    }
   }
+  if (!isFinite(minV) || !isFinite(maxV)) { minV = 0.9; maxV = 1.1; }
   const margin = (maxV - minV) * 0.08 || 0.1;
   minV -= margin; maxV += margin;
   const xOf = (k) => pad.l + (k / Math.max(n - 1, 1)) * pw;
@@ -601,19 +681,26 @@ function drawNavChart(hoverI = null) {
     }
   }
   const styles = [
-    { col: '#6ee7b7', lw: 2.2 },
-    { col: '#7dd3fc', lw: 1.7 },
-    { col: '#fbbf24', lw: 1.9 },
-    { col: '#c4b5fd', lw: 1.4 },
+    { key: 'ls', col: '#c4b5fd', lw: 1.4, dash: [] },
+    { key: 'ew', col: '#7dd3fc', lw: 1.6, dash: [] },
+    { key: 'sp', col: '#fb923c', lw: 1.6, dash: [5, 3] },
+    { key: 'nq', col: '#f472b6', lw: 1.6, dash: [2, 2] },
+    { key: 'he', col: '#fbbf24', lw: 1.9, dash: [] },
+    { key: 'lo', col: '#6ee7b7', lw: 2.3, dash: [] },
   ];
-  lines.forEach((arr, sIdx) => {
-    ctx.strokeStyle = styles[sIdx].col; ctx.lineWidth = styles[sIdx].lw;
+  styles.forEach((st) => {
+    if (!activeNavSeries.has(st.key)) return;
+    const arr = lines[st.key];
+    ctx.strokeStyle = st.col; ctx.lineWidth = st.lw; ctx.setLineDash(st.dash);
     ctx.beginPath();
+    let started = false;
     for (let k = 0; k < arr.length; k++) {
+      if (arr[k] === null) continue;
       const x = xOf(k), y = yOf(arr[k]);
-      if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
     }
     ctx.stroke();
+    ctx.setLineDash([]);
   });
   const selK = selectedIdx - viewStart;
   if (selK >= 0 && selK < n) {
@@ -621,8 +708,10 @@ function drawNavChart(hoverI = null) {
     ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1.2; ctx.setLineDash([3,3]);
     ctx.beginPath(); ctx.moveTo(sx, pad.t); ctx.lineTo(sx, h - pad.b); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(sx, yOf(lines[0][selK]), 4, 0, Math.PI * 2); ctx.fill();
+    if (activeNavSeries.has('lo')) {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(sx, yOf(lines.lo[selK]), 4, 0, Math.PI * 2); ctx.fill();
+    }
   }
   if (hoverI !== null && hoverI >= viewStart && hoverI <= viewEnd) {
     const hx = xOf(hoverI - viewStart);
@@ -885,6 +974,7 @@ async function switchVersion(verId) {
 
   const t0 = performance.now();
   try {
+    await ensureBenchmarks();
     if (!DATA_CACHE[spec.id]) {
       statusEl.className = 'load-bar';
       statusEl.style.display = 'flex';
@@ -918,6 +1008,10 @@ async function switchVersion(verId) {
     }
     const h2Btn = document.querySelector('#range-btns button[data-range="2026h2"]');
     if (h2Btn) h2Btn.style.display = SERIES.some(r => r[0] >= 20260608) ? '' : 'none';
+    const legLo = document.getElementById('leg-lo');
+    if (legLo) legLo.textContent = spec.id === 'v5' ? '策略 LO50（选前50·风控）' : '策略 LO30（选前30·缓冲）';
+    const legLs = document.getElementById('leg-ls');
+    if (legLs) legLs.textContent = spec.id === 'v5' ? '多空 LS50' : '多空 LS30';
 
     renderFactorChips();
     if (prevDateInt === null) selectedIdx = SERIES.length - 1;
@@ -962,15 +1056,37 @@ document.getElementById('ticker-go').onclick = () => {
 };
 document.getElementById('ticker-search').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('ticker-go').click(); });
 
+document.querySelectorAll('#nav-legend .lchip').forEach(btn => {
+  btn.onclick = () => {
+    const k = btn.dataset.series;
+    if (activeNavSeries.has(k) && activeNavSeries.size > 1) activeNavSeries.delete(k);
+    else activeNavSeries.add(k);
+    btn.classList.toggle('off', !activeNavSeries.has(k));
+    drawNavChart();
+  };
+});
+
 bindCanvasInteractive('nav-canvas', 'nav-tip', (idx) => {
   const r = SERIES[idx];
   const bLo = viewStart > 0 ? SERIES[viewStart-1][1] : 1, bEw = viewStart > 0 ? SERIES[viewStart-1][2] : 1;
   const bHe = viewStart > 0 ? SERIES[viewStart-1][3] : 1, bLs = viewStart > 0 ? SERIES[viewStart-1][4] : 1;
+  const loLbl = activeVersion === 'v5' ? 'LO50' : 'LO30';
+  const lsLbl = activeVersion === 'v5' ? 'LS50' : 'LS30';
+  let bmHtml = '';
+  if (BM_READY) {
+    const bSp = getBmBase(BM_SP, viewStart), cSp = getBmClose(BM_SP, r[0]);
+    const pSp = idx > 0 ? getBmClose(BM_SP, SERIES[idx-1][0]) : bSp;
+    const bNq = getBmBase(BM_NQ, viewStart), cNq = getBmClose(BM_NQ, r[0]);
+    const pNq = idx > 0 ? getBmClose(BM_NQ, SERIES[idx-1][0]) : bNq;
+    if (bSp && cSp) bmHtml += `<span style="color:#fb923c">标普500：${fmtPct(cSp/bSp - 1)}</span>（当日 ${pSp ? fmtPct(cSp/pSp - 1) : '—'} · ${cSp.toLocaleString()}）<br>`;
+    if (bNq && cNq) bmHtml += `<span style="color:#f472b6">纳斯达克：${fmtPct(cNq/bNq - 1)}</span>（当日 ${pNq ? fmtPct(cNq/pNq - 1) : '—'} · ${cNq.toLocaleString()}）<br>`;
+  }
   return `<b>${fmtDate(r[0])}</b>（点击锁定此日）<br>`
-    + `<span class="pos">LO30 累计：${fmtPct(r[1]/bLo - 1)}</span>（当日 ${(r[5]/100).toFixed(2)}%）<br>`
-    + `<span class="blu">大盘累计：${fmtPct(r[2]/bEw - 1)}</span>（当日 ${(r[6]/100).toFixed(2)}%）<br>`
+    + `<span class="pos">${loLbl} 累计：${fmtPct(r[1]/bLo - 1)}</span>（当日 ${(r[5]/100).toFixed(2)}%）<br>`
+    + `<span class="blu">Top-500 等权：${fmtPct(r[2]/bEw - 1)}</span>（当日 ${(r[6]/100).toFixed(2)}%）<br>`
+    + bmHtml
     + `<span class="amb">纯超额累计：${fmtPct(r[3]/bHe - 1)}</span><br>`
-    + `<span style="color:#c4b5fd">多空 LS30：${fmtPct(r[4]/bLs - 1)}</span><br>`
+    + `<span style="color:#c4b5fd">多空 ${lsLbl}：${fmtPct(r[4]/bLs - 1)}</span><br>`
     + `单边换手：${r[8].toFixed(2)}% · 买 ${r[10]} / 卖 ${r[11]} / 调 ${r[12]}`;
 });
 bindCanvasInteractive('to-canvas', 'to-tip', (idx) => {
