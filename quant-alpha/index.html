@@ -96,7 +96,7 @@ tr:hover td{background:#182430}
     <div class="brand">
       <div class="eyebrow">Quant Alpha Explorer</div>
       <div class="btitle">美股 Top-500 量化回测</div>
-      <div class="bsub">2016-01-04 至 2026-06-03 · 2,617 日全量明细</div>
+      <div class="bsub" id="side-range-bsub">2016-01-04 至 2026-12-02 · 全量日频明细</div>
     </div>
 
     <div class="sec-lbl">版本切换 / Version Tabs</div>
@@ -128,22 +128,23 @@ tr:hover td{background:#182430}
           <div class="sub" id="ver-subtitle">加载中...</div>
         </div>
         <div style="font-size:12px;color:var(--muted);text-align:right">
-          数据范围：<b>2016-01-04 至 2026-06-03</b>（含 2026 H1 冻结留出期）<br>
+          数据范围：<b id="data-range-label">2016-01-04 至 2026-12-02</b>（含 2026 冻结留出/二次盲测期）<br>
           提示：<b>直接点击下方曲线上的任意一天</b>，即可查看当日精确持仓、交易与因子！
         </div>
       </header>
 
       <div class="disclaimer">
-        <b>诚实边界提示：</b>本页面为离线历史模拟研究结果（次日开盘价近似成交，单边 5 bp 手续费/滑点，收盘时点因果过滤价格≥$5 且成交额≥$5M），<b>不是实盘账户，不自动下单，不构成投资建议，也不保证未来收益</b>。2016–2025 为十年滚动样本外研究期；2026 H1（105 日）为冻结模型最终留出期，样本短、波动大，请勿直接外推。
+        <b>诚实边界提示：</b>本页面为离线历史模拟研究结果（次日开盘价近似成交，单边 5 bp 手续费/滑点，收盘时点因果过滤价格≥$5 且成交额≥$5M），<b>不是实盘账户，不自动下单，不构成投资建议，也不保证未来收益</b>。2016–2025 为十年滚动样本外研究期；v4.0 已进一步用离线 Databento EQUS.MINI + FINRA 延展至 2026-12-04（含 2026 H2 二次盲测锁盒）。
       </div>
 
-      <div id="load-status" class="load-bar">正在加载并解压当前版本 2,617 个交易日完整数据...</div>
+      <div id="load-status" class="load-bar">正在加载并解压当前版本完整交易日明细数据...</div>
 
       <div class="toolbar">
         <div class="btn-grp" id="range-btns">
-          <button data-range="all" class="active">全周期 (2016–2026H1)</button>
+          <button data-range="all" class="active">全周期</button>
           <button data-range="dev">十年滚动 (2016–2025)</button>
-          <button data-range="2026">2026 H1 冻结留出</button>
+          <button data-range="2026">2026 全年</button>
+          <button data-range="2026h2">2026 H2 盲测</button>
           <button data-range="2025">2025</button>
           <button data-range="2024">2024</button>
           <button data-range="2023">2023</button>
@@ -286,7 +287,7 @@ tr:hover td{background:#182430}
 </div>
 
 <script>
-const VERSIONS = [{"id":"v4","short_name":"v4.0 · +FINRA 卖空流","tag":"102 因子(+FINRA) · 4 支柱 · 因果 PCA","pill_stats":"10Y H-IR +0.89 · LS Sh 0.98 · 26H1 +51.6%","subtitle":"v4.0 外部正交数据源版：在冻结 v3.0 全部架构与超参基础上，仅新增 2 项日频 FINRA Reg SHO 场外卖空流因子（99.7% 覆盖、零幸存者偏差）· 102 项因果因子 · 4 支柱(含 LambdaRank) · 6 个月滚动 · 因果 PCA(6)+rv20 风控 · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L5/L20/RK/M)","turnover_note":"日均单边换手 ~3.24%/日（较 v1 降 40%），多空 LS30 10 年夏普跃升至 0.98（v1 的 3.9 倍）","sidebar_note":"零超参重调纯外源增益：10Y ICIR 跃至 2.97、H-IR 新高 +0.89、多空 LS30 +8.3% (Sharpe 0.98)；2026 H1 锁盒 LO30 +51.6% / 对冲 H-IR +1.57 (MDD -7.7%)。","data_url":"data/v4.a3b","size_mb":3.36},{"id":"v3","short_name":"v3.0 · 4支柱+PCA风控","tag":"100 因子 · 4 支柱(含Rank) · 因果 PCA 风控","pill_stats":"10Y +23.1% · H-IR +0.87 · LS +6.8%(Sh 0.78)","subtitle":"v3.0 Round-1 冠军版：4 大风险加权支柱（40% Linear + 25% GBDT-Reg + 20% LightGBM LambdaRank@30 + 15% MPS ResMLP）· 100 项因果因子（+6 项深度 1 分钟正交微观结构因子）· 6 个月持续滚动 · 因果滚动 PCA(6)+rv20 风险中性化(γ=0.70) · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L5/L20/RK/M)","turnover_note":"LambdaRank 头部稳定 + 双周期目标 + 10 分片缓冲，日均单边换手压降至 ~3.1%/日（较 v1 降 42%，盈亏平衡成本 161 bp）","sidebar_note":"10 年全面领先：LO30 +23.1% (Sharpe 0.91)、对冲超额 +10.9% (H-IR +0.87, MDD -14.7%)、多空 LS30 +6.8% (Sharpe 0.78)；2026 H1 留出期 LO30 +44.5% / LS30 +27.0% (Sharpe 2.61)。","data_url":"data/v3.a3b","size_mb":3.3},{"id":"v2","short_name":"v2.0 · 半年滚动双周期","tag":"94 因子 · 3 支柱 · 6m 滚动 · y5+20","pill_stats":"10Y IC +0.0205 · 换手 3.8% · 26H1 +55.1%","subtitle":"v2.0 滚动版：3 大支柱等权集成（Linear[Ridge+Huber] + GBDT[LightGBM Huber/L2] + PyTorch MPS ResMLP）· 94 项因果因子（+8 项低共线正交 v2 因子）· 6 个月持续滚动（21 周期）· y5+y20 双周期目标 · 单边 5 bp 扣费","model_col_header":"6模型(R5/H5/R20/L5/L20/M)","turnover_note":"双周期目标 (y5+y20) + 10 分片排名缓冲，日均单边换手进一步压降至 ~3.8%/日（较 v1 下降 30%）","sidebar_note":"10 年全样本 IC (+0.0205) 更高、换手降 30%、2026 H1 留出期 +55.1%；因神经支柱权重占 1/3，2016–2023 回撤略大于 v1。","data_url":"data/v2.a3b","size_mb":3.69},{"id":"v1","short_name":"v1.0 · 年频基线","tag":"86 因子 · 6 架构 · 年频滚动","pill_stats":"10Y +20.5% · H-IR +0.69 · 26H1 +51.6%","subtitle":"v1.0 基线：6 大异构模型等权集成（Ridge + Huber + LightGBM + HistGBM + PyTorch MPS ResMLP + AlphaNet-GRU）· 86 项跨流派因果因子 · 按年滚动（11 折）· 10 分片排名缓冲 · 次日开盘执行 · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L/G/M/A)","turnover_note":"10 分片重叠持仓 + 前 80 名排名缓冲，将日均单边换手控制在 ~5.4%/日（约每 10 天换半仓）","sidebar_note":"10 年对冲信息比 (+0.69) 与回撤 (-15.1%) 更稳健；采用 86 项四大流派因子与按年滚动训练。","data_url":"data/v1.a3b","size_mb":5.18}];
+const VERSIONS = [{"id":"v4","short_name":"v4.0 · +FINRA 卖空流","tag":"102 因子(+FINRA) · 4 支柱 · 延至 2026-12","pill_stats":"10Y H-IR +0.89 · 26H2 ICIR +3.47 / LS +8.5%","subtitle":"v4.0 外部正交数据源版（已用离线 Databento EQUS.MINI + FINRA 延展至 2026-12-04）：102 项因果因子· 4 支柱(含 LambdaRank) · 6 个月滚动 · 因果 PCA(6)+rv20 风控 · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L5/L20/RK/M)","turnover_note":"日均单边换手 ~3.2%/日（较 v1 降 40%），多空 LS30 10 年夏普 0.98；2026 全年 LS30 +9.5% (Sharpe 0.93)","sidebar_note":"10Y ICIR 2.97 / H-IR +0.89 / LS30 Sh 0.98；2026 H2 第二锁盒盲测（6/8–12/4）信号依然强劲（ICIR +3.47、多空 LS30 +8.5%），但纯多头 LO30 在 10 月 AI 硬件动量踩踏中单月回撤 -12.9%。","data_url":"data/v4.a3b","size_mb":3.5},{"id":"v3","short_name":"v3.0 · 4支柱+PCA风控","tag":"100 因子 · 4 支柱(含Rank) · 因果 PCA 风控","pill_stats":"10Y +23.1% · H-IR +0.87 · LS +6.8%(Sh 0.78)","subtitle":"v3.0 Round-1 冠军版：4 大风险加权支柱（40% Linear + 25% GBDT-Reg + 20% LightGBM LambdaRank@30 + 15% MPS ResMLP）· 100 项因果因子（+6 项深度 1 分钟正交微观结构因子）· 6 个月持续滚动 · 因果滚动 PCA(6)+rv20 风险中性化(γ=0.70) · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L5/L20/RK/M)","turnover_note":"LambdaRank 头部稳定 + 双周期目标 + 10 分片缓冲，日均单边换手压降至 ~3.1%/日（较 v1 降 42%，盈亏平衡成本 161 bp）","sidebar_note":"10 年全面领先：LO30 +23.1% (Sharpe 0.91)、对冲超额 +10.9% (H-IR +0.87, MDD -14.7%)、多空 LS30 +6.8% (Sharpe 0.78)；2026 H1 留出期 LO30 +44.5% / LS30 +27.0% (Sharpe 2.61)。","data_url":"data/v3.a3b","size_mb":3.3},{"id":"v2","short_name":"v2.0 · 半年滚动双周期","tag":"94 因子 · 3 支柱 · 6m 滚动 · y5+20","pill_stats":"10Y IC +0.0205 · 换手 3.8% · 26H1 +55.1%","subtitle":"v2.0 滚动版：3 大支柱等权集成（Linear[Ridge+Huber] + GBDT[LightGBM Huber/L2] + PyTorch MPS ResMLP）· 94 项因果因子（+8 项低共线正交 v2 因子）· 6 个月持续滚动（21 周期）· y5+y20 双周期目标 · 单边 5 bp 扣费","model_col_header":"6模型(R5/H5/R20/L5/L20/M)","turnover_note":"双周期目标 (y5+y20) + 10 分片排名缓冲，日均单边换手进一步压降至 ~3.8%/日（较 v1 下降 30%）","sidebar_note":"10 年全样本 IC (+0.0205) 更高、换手降 30%、2026 H1 留出期 +55.1%；因神经支柱权重占 1/3，2016–2023 回撤略大于 v1。","data_url":"data/v2.a3b","size_mb":3.69},{"id":"v1","short_name":"v1.0 · 年频基线","tag":"86 因子 · 6 架构 · 年频滚动","pill_stats":"10Y +20.5% · H-IR +0.69 · 26H1 +51.6%","subtitle":"v1.0 基线：6 大异构模型等权集成（Ridge + Huber + LightGBM + HistGBM + PyTorch MPS ResMLP + AlphaNet-GRU）· 86 项跨流派因果因子 · 按年滚动（11 折）· 10 分片排名缓冲 · 次日开盘执行 · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L/G/M/A)","turnover_note":"10 分片重叠持仓 + 前 80 名排名缓冲，将日均单边换手控制在 ~5.4%/日（约每 10 天换半仓）","sidebar_note":"10 年对冲信息比 (+0.69) 与回撤 (-15.1%) 更稳健；采用 86 项四大流派因子与按年滚动训练。","data_url":"data/v1.a3b","size_mb":5.18}];
 const DATA_CACHE = {};
 
 let activeVersion = null;
@@ -443,6 +444,10 @@ function setRange(tag, preserveDateInt = null) {
   else if (tag === 'dev') {
     viewStart = SERIES.findIndex(r => r[0] >= 20160101);
     viewEnd = findLastIdx(SERIES, r => r[0] <= 20251231);
+  } else if (tag === '2026h2') {
+    viewStart = SERIES.findIndex(r => r[0] >= 20260608);
+    if (viewStart < 0) viewStart = SERIES.findIndex(r => r[0] >= 20260101);
+    viewEnd = SERIES.length - 1;
   } else {
     const yr = Number(tag);
     viewStart = SERIES.findIndex(r => Math.floor(r[0] / 10000) === yr);
@@ -563,12 +568,24 @@ function drawNavChart(hoverI = null) {
     ctx.setLineDash([]);
   }
   const idx26 = SERIES.findIndex((r, idx) => idx >= viewStart && idx <= viewEnd && r[0] >= 20260101);
+  const idx26h2 = SERIES.findIndex((r, idx) => idx >= viewStart && idx <= viewEnd && r[0] >= 20260608);
   if (idx26 >= 0) {
     const x26 = xOf(idx26 - viewStart);
+    const x26End = idx26h2 > idx26 ? xOf(idx26h2 - viewStart) : (w - pad.r);
     ctx.fillStyle = 'rgba(251, 191, 36, 0.07)';
-    ctx.fillRect(x26, pad.t, w - pad.r - x26, ph);
+    ctx.fillRect(x26, pad.t, Math.max(0, x26End - x26), ph);
     ctx.fillStyle = '#e7c98f'; ctx.font = '11px sans-serif';
-    ctx.fillText('2026 H1 冻结留出期', Math.min(x26 + 6, w - 125), pad.t + 14);
+    ctx.fillText('2026 H1', Math.min(x26 + 6, w - 125), pad.t + 14);
+  }
+  if (idx26h2 >= 0) {
+    const xh2 = xOf(idx26h2 - viewStart);
+    ctx.fillStyle = 'rgba(196, 181, 253, 0.09)';
+    ctx.fillRect(xh2, pad.t, Math.max(0, w - pad.r - xh2), ph);
+    ctx.strokeStyle = 'rgba(196, 181, 253, 0.55)'; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(xh2, pad.t); ctx.lineTo(xh2, pad.t + ph); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#d8b4fe'; ctx.font = '11px sans-serif';
+    ctx.fillText('2026 H2 盲测', Math.min(xh2 + 6, w - 90), pad.t + 28);
   }
   ctx.fillStyle = '#7e93a6'; ctx.font = '11px monospace';
   let lastLblX = -999;
@@ -892,6 +909,15 @@ async function switchVersion(verId) {
     document.getElementById('turnover-note').textContent = vm.turnover_note;
     document.getElementById('model-col-th').textContent = vm.model_col_header;
     document.getElementById('side-note-text').textContent = vm.sidebar_note;
+    if (SERIES.length) {
+      const d0 = fmtDate(SERIES[0][0]), d1 = fmtDate(SERIES[SERIES.length - 1][0]);
+      const dr = document.getElementById('data-range-label');
+      if (dr) dr.textContent = `${d0} 至 ${d1}`;
+      const sb = document.getElementById('side-range-bsub');
+      if (sb) sb.textContent = `${d0} 至 ${d1} · ${SERIES.length.toLocaleString()} 日明细`;
+    }
+    const h2Btn = document.querySelector('#range-btns button[data-range="2026h2"]');
+    if (h2Btn) h2Btn.style.display = SERIES.some(r => r[0] >= 20260608) ? '' : 'none';
 
     renderFactorChips();
     if (prevDateInt === null) selectedIdx = SERIES.length - 1;
