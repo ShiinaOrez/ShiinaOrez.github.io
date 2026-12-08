@@ -528,7 +528,7 @@ function calcSpanStats(s, e) {
   const annEw = Math.pow(1 + cumEw, 252 / n) - 1;
   const annHe = Math.pow(1 + cumHe, 252 / n) - 1;
   const annLs = Math.pow(1 + cumLs, 252 / n) - 1;
-  let pkLo = 0, mddLo = 0, pkHe = 0, mddHe = 0, pkEw = 0, mddEw = 0;
+  let pkLo = 1, mddLo = 0, pkHe = 1, mddHe = 0, pkEw = 1, mddEw = 0;
   let sumTo = 0, buys = 0, sells = 0, rebs = 0;
   const rLo = [], rHe = [];
   for (let i = s; i <= e; i++) {
