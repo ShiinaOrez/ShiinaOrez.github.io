@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23121a22'/><path d='M5 23 L12 15 L18 19 L27 8' stroke='%236ee7b7' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
-<title>美股 Top-500 量化回测交互浏览器 · v1 / v2 / v3 / v4 / v5 版本对比</title>
+<title>美股 Top-500 量化回测交互浏览器 · v1 / v2 / v3 / v4 / v5 / v6 版本对比</title>
 <style>
 :root{--bg:#0b1016;--sidebar:#0e151e;--panel:#121a22;--panel2:#17222c;--border:#253340;--text:#e6edf3;--muted:#8b9cac;--green:#6ee7b7;--blue:#7dd3fc;--amber:#fbbf24;--red:#f87171;--purple:#c4b5fd}
 *{box-sizing:border-box}
@@ -112,7 +112,7 @@ tr:hover td{background:#182430}
 
     <div class="side-card">
       <b>切换技巧</b><br>
-      切换左侧 <b>v4.0 / v3.0 / v2.0 / v1.0</b> 时，页面会保持当前区间与选定交易日，方便同日对比四代策略的持仓、调仓与收益差异。
+      切换左侧 <b>v6.0 / v5.0 / v4.0 / v3.0 / v2.0 / v1.0</b> 时，页面会保持当前区间与选定交易日，方便同日对比六代策略的持仓、调仓与收益差异。
       <div style="margin-top:9px;padding-top:9px;border-top:1px dashed #243442">
         <a href="guide/" style="display:block;text-align:center;padding:7px 10px;border-radius:7px;background:#143028;border:1px solid #448a72;color:#d6faea;font-weight:700;text-decoration:none;font-size:12px">✨ 3D 策略原理与因子科普页 →</a>
       </div>
@@ -137,7 +137,7 @@ tr:hover td{background:#182430}
       </header>
 
       <div class="disclaimer">
-        <b>诚实边界提示：</b>本页面为离线历史模拟研究结果（次日开盘价近似成交，单边 5 bp 手续费/滑点，收盘时点因果过滤价格≥$5 且成交额≥$5M），<b>不是实盘账户，不自动下单，不构成投资建议，也不保证未来收益</b>。2016–2025 为十年滚动样本外研究期；v4.0 已进一步用离线 Databento EQUS.MINI + FINRA 延展至 2026-12-04（含 2026 H2 二次盲测锁盒）。
+        <b>诚实边界提示：</b>本页面为离线历史模拟研究结果（次日开盘价近似成交，单边 5 bp 手续费/滑点，收盘时点因果过滤价格≥$5 且成交额≥$5M），<b>不是实盘账户，不自动下单，不构成投资建议，也不保证未来收益</b>。2016–2025 为十年滚动样本外研究期；v4.0–v6.0 已延展至 2026-12（含 2026 H2 二次盲测锁盒）。<b>纪律分级：</b>v6.0 当前为 <b>[Stage 0 → Shadow 候选 · T2 历史验证]</b>；v4.0 仍为 2026-12-08 起冻结的纸面实盘基准，E1-F4（09:45–10:00 ET）执行时段处于 T1 Shadow 实时验证中。
       </div>
 
       <div id="load-status" class="load-bar">正在加载并解压当前版本完整交易日明细数据...</div>
@@ -292,7 +292,7 @@ tr:hover td{background:#182430}
 </div>
 
 <script>
-const VERSIONS = [{"id":"v5","short_name":"v5.0 · 组合风控升级","tag":"LO50 · PCA(10) · 聚类≤20% · 相关性惩罚","pill_stats":"10Y H-IR +1.17 · H-MDD -6.6% · 26 LS50 Sh 1.38","subtitle":"v5.0 机构级组合与风险控制版（冻结 v4.0 102 因子 Alpha，严格在 ≤2025 选型后一次性开箱 2026 双锁盒）：LO50 宽分散（单股≤3.5%）· 因果 PCA(10)+rv20 (γ=0.85) · 因果聚类上限 20% · 去市场相关性惩罚 0.50 · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L5/L20/RK/M)","turnover_note":"LO50 10 分片缓冲（前 110 名），日均单边换手 ~3.58%/日；10 年相对最大回撤从 -14.9% 砍半至 -6.6%，2026 H2 盲测相对回撤少跌 9.1%","sidebar_note":"纯组合层零泄露升级：10Y H-IR 从 +0.84 跃至 +1.17、H-MDD 从 -14.9% 砍至 -6.6%（Calmar 1.14）；2026 H2 盲测 ICIR +4.25、LO50 较 v4 少跌 6.1%，多空 LS50 全年 +7.5%（Sharpe 1.38，MDD 仅 -4.0%）。","data_url":"data/v5.a3b","size_mb":5.73},{"id":"v4","short_name":"v4.0 · +FINRA 卖空流","tag":"102 因子(+FINRA) · 4 支柱 · 延至 2026-12","pill_stats":"10Y H-IR +0.89 · 26H2 ICIR +3.47 / LS +8.5%","subtitle":"v4.0 外部正交数据源版（已用离线 Databento EQUS.MINI + FINRA 延展至 2026-12-04）：102 项因果因子· 4 支柱(含 LambdaRank) · 6 个月滚动 · 因果 PCA(6)+rv20 风控 · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L5/L20/RK/M)","turnover_note":"日均单边换手 ~3.2%/日（较 v1 降 40%），多空 LS30 10 年夏普 0.98；2026 全年 LS30 +9.5% (Sharpe 0.93)","sidebar_note":"10Y ICIR 2.97 / H-IR +0.89 / LS30 Sh 0.98；2026 H2 第二锁盒盲测（6/8–12/4）信号依然强劲（ICIR +3.47、多空 LS30 +8.5%），但纯多头 LO30 在 10 月 AI 硬件动量踩踏中单月回撤 -12.9%。","data_url":"data/v4.a3b","size_mb":3.5},{"id":"v3","short_name":"v3.0 · 4支柱+PCA风控","tag":"100 因子 · 4 支柱(含Rank) · 因果 PCA 风控","pill_stats":"10Y +23.1% · H-IR +0.87 · LS +6.8%(Sh 0.78)","subtitle":"v3.0 Round-1 冠军版：4 大风险加权支柱（40% Linear + 25% GBDT-Reg + 20% LightGBM LambdaRank@30 + 15% MPS ResMLP）· 100 项因果因子（+6 项深度 1 分钟正交微观结构因子）· 6 个月持续滚动 · 因果滚动 PCA(6)+rv20 风险中性化(γ=0.70) · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L5/L20/RK/M)","turnover_note":"LambdaRank 头部稳定 + 双周期目标 + 10 分片缓冲，日均单边换手压降至 ~3.1%/日（较 v1 降 42%，盈亏平衡成本 161 bp）","sidebar_note":"10 年全面领先：LO30 +23.1% (Sharpe 0.91)、对冲超额 +10.9% (H-IR +0.87, MDD -14.7%)、多空 LS30 +6.8% (Sharpe 0.78)；2026 H1 留出期 LO30 +44.5% / LS30 +27.0% (Sharpe 2.61)。","data_url":"data/v3.a3b","size_mb":3.3},{"id":"v2","short_name":"v2.0 · 半年滚动双周期","tag":"94 因子 · 3 支柱 · 6m 滚动 · y5+20","pill_stats":"10Y IC +0.0205 · 换手 3.8% · 26H1 +55.1%","subtitle":"v2.0 滚动版：3 大支柱等权集成（Linear[Ridge+Huber] + GBDT[LightGBM Huber/L2] + PyTorch MPS ResMLP）· 94 项因果因子（+8 项低共线正交 v2 因子）· 6 个月持续滚动（21 周期）· y5+y20 双周期目标 · 单边 5 bp 扣费","model_col_header":"6模型(R5/H5/R20/L5/L20/M)","turnover_note":"双周期目标 (y5+y20) + 10 分片排名缓冲，日均单边换手进一步压降至 ~3.8%/日（较 v1 下降 30%）","sidebar_note":"10 年全样本 IC (+0.0205) 更高、换手降 30%、2026 H1 留出期 +55.1%；因神经支柱权重占 1/3，2016–2023 回撤略大于 v1。","data_url":"data/v2.a3b","size_mb":3.69},{"id":"v1","short_name":"v1.0 · 年频基线","tag":"86 因子 · 6 架构 · 年频滚动","pill_stats":"10Y +20.5% · H-IR +0.69 · 26H1 +51.6%","subtitle":"v1.0 基线：6 大异构模型等权集成（Ridge + Huber + LightGBM + HistGBM + PyTorch MPS ResMLP + AlphaNet-GRU）· 86 项跨流派因果因子 · 按年滚动（11 折）· 10 分片排名缓冲 · 次日开盘执行 · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L/G/M/A)","turnover_note":"10 分片重叠持仓 + 前 80 名排名缓冲，将日均单边换手控制在 ~5.4%/日（约每 10 天换半仓）","sidebar_note":"10 年对冲信息比 (+0.69) 与回撤 (-15.1%) 更稳健；采用 86 项四大流派因子与按年滚动训练。","data_url":"data/v1.a3b","size_mb":5.18}];
+const VERSIONS = [{"id":"v6","short_name":"v6.0 · SEC基本面+危机护盾","tag":"Stage 0→Shadow候选 · T2历史验证 · +20% SEC PIT · DSV20/BAA","pill_stats":"OOS LO Sh 1.38(MDD -17.1%) · LS Sh 1.65 · 26 LS 1.82","subtitle":"[Stage 0 -> Shadow 候选 · T2 历史验证] v6.0 跨源基本面+危机护盾版（2016-01-04 至 2026-12-04）：80% v4_pca + 20% 严格时点(filed+1) SEC EDGAR XBRL 基本面 R05c（零填充中性化+因果PCA(6)+rv20）· LO30 叠加因果危机护盾 DSV20_ema3 + BAA10Y>SMA20（lag≥2日、5bp缩放成本、0%保守现金收益）；LS30 与满仓对冲超额保持 1.0x 原仓。注：v4.0 仍为 2026-12-08 起冻结的实盘纸面基准，E1-F4 (09:45–10:00 ET) 正在 T1 Shadow 盲测验证中。","model_col_header":"6模型(R/H/L5/L20/RK/M)","turnover_note":"选股底层 LO30 日均单边换手 ~3.00%/日（较 v4 略降，受低频基本面稳定化影响）；危机护盾平均仓位 80%、年化仓位缩放换手 ~7.6x（已按双边 5bp 全额扣除缩放成本，现金按 0% 保守计息）。","sidebar_note":"[Stage 0→Shadow 候选 · T2 历史验证] 80% v4_pca + 20% 严格时点 SEC EDGAR 基本面 + LO30 因果危机护盾(DSV20/BAA10Y)。LO30 护盾：11Y Sh 1.09/MDD -21.4%、OOS(23-26) Sh 1.38/MDD -17.1%、2026 Sh 1.01/MDD -15.6%；满仓纯超额 H-IR 0.98(OOS 1.08)；原仓 LS30(5bp)：11Y Sh 1.17/MDD -8.4%、OOS Sh 1.65(含50bp借券+1.62)/MDD -5.3%、2026 Sh 1.82。实盘纪律：v4.0 保持 2026-12-08 起冻结纸面基准，E1-F4 09:45-10:00 ET 时段处于 T1 Shadow 实时验证。","data_url":"data/v6.a3b","size_mb":3.38},{"id":"v5","short_name":"v5.0 · 组合风控升级","tag":"LO50 · PCA(10) · 聚类≤20% · 相关性惩罚","pill_stats":"10Y H-IR +1.17 · H-MDD -6.6% · 26 LS50 Sh 1.38","subtitle":"v5.0 机构级组合与风险控制版（冻结 v4.0 102 因子 Alpha，严格在 ≤2025 选型后一次性开箱 2026 双锁盒）：LO50 宽分散（单股≤3.5%）· 因果 PCA(10)+rv20 (γ=0.85) · 因果聚类上限 20% · 去市场相关性惩罚 0.50 · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L5/L20/RK/M)","turnover_note":"LO50 10 分片缓冲（前 110 名），日均单边换手 ~3.58%/日；10 年相对最大回撤从 -14.9% 砍半至 -6.6%，2026 H2 盲测相对回撤少跌 9.1%","sidebar_note":"纯组合层零泄露升级：10Y H-IR 从 +0.84 跃至 +1.17、H-MDD 从 -14.9% 砍至 -6.6%（Calmar 1.14）；2026 H2 盲测 ICIR +4.25、LO50 较 v4 少跌 6.1%，多空 LS50 全年 +7.5%（Sharpe 1.38，MDD 仅 -4.0%）。","data_url":"data/v5.a3b","size_mb":5.73},{"id":"v4","short_name":"v4.0 · +FINRA 卖空流","tag":"102 因子(+FINRA) · 4 支柱 · 延至 2026-12","pill_stats":"10Y H-IR +0.89 · 26H2 ICIR +3.47 / LS +8.5%","subtitle":"v4.0 外部正交数据源版（已用离线 Databento EQUS.MINI + FINRA 延展至 2026-12-04）：102 项因果因子· 4 支柱(含 LambdaRank) · 6 个月滚动 · 因果 PCA(6)+rv20 风控 · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L5/L20/RK/M)","turnover_note":"日均单边换手 ~3.2%/日（较 v1 降 40%），多空 LS30 10 年夏普 0.98；2026 全年 LS30 +9.5% (Sharpe 0.93)","sidebar_note":"10Y ICIR 2.97 / H-IR +0.89 / LS30 Sh 0.98；2026 H2 第二锁盒盲测（6/8–12/4）信号依然强劲（ICIR +3.47、多空 LS30 +8.5%），但纯多头 LO30 在 10 月 AI 硬件动量踩踏中单月回撤 -12.9%。","data_url":"data/v4.a3b","size_mb":3.5},{"id":"v3","short_name":"v3.0 · 4支柱+PCA风控","tag":"100 因子 · 4 支柱(含Rank) · 因果 PCA 风控","pill_stats":"10Y +23.1% · H-IR +0.87 · LS +6.8%(Sh 0.78)","subtitle":"v3.0 Round-1 冠军版：4 大风险加权支柱（40% Linear + 25% GBDT-Reg + 20% LightGBM LambdaRank@30 + 15% MPS ResMLP）· 100 项因果因子（+6 项深度 1 分钟正交微观结构因子）· 6 个月持续滚动 · 因果滚动 PCA(6)+rv20 风险中性化(γ=0.70) · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L5/L20/RK/M)","turnover_note":"LambdaRank 头部稳定 + 双周期目标 + 10 分片缓冲，日均单边换手压降至 ~3.1%/日（较 v1 降 42%，盈亏平衡成本 161 bp）","sidebar_note":"10 年全面领先：LO30 +23.1% (Sharpe 0.91)、对冲超额 +10.9% (H-IR +0.87, MDD -14.7%)、多空 LS30 +6.8% (Sharpe 0.78)；2026 H1 留出期 LO30 +44.5% / LS30 +27.0% (Sharpe 2.61)。","data_url":"data/v3.a3b","size_mb":3.3},{"id":"v2","short_name":"v2.0 · 半年滚动双周期","tag":"94 因子 · 3 支柱 · 6m 滚动 · y5+20","pill_stats":"10Y IC +0.0205 · 换手 3.8% · 26H1 +55.1%","subtitle":"v2.0 滚动版：3 大支柱等权集成（Linear[Ridge+Huber] + GBDT[LightGBM Huber/L2] + PyTorch MPS ResMLP）· 94 项因果因子（+8 项低共线正交 v2 因子）· 6 个月持续滚动（21 周期）· y5+y20 双周期目标 · 单边 5 bp 扣费","model_col_header":"6模型(R5/H5/R20/L5/L20/M)","turnover_note":"双周期目标 (y5+y20) + 10 分片排名缓冲，日均单边换手进一步压降至 ~3.8%/日（较 v1 下降 30%）","sidebar_note":"10 年全样本 IC (+0.0205) 更高、换手降 30%、2026 H1 留出期 +55.1%；因神经支柱权重占 1/3，2016–2023 回撤略大于 v1。","data_url":"data/v2.a3b","size_mb":3.69},{"id":"v1","short_name":"v1.0 · 年频基线","tag":"86 因子 · 6 架构 · 年频滚动","pill_stats":"10Y +20.5% · H-IR +0.69 · 26H1 +51.6%","subtitle":"v1.0 基线：6 大异构模型等权集成（Ridge + Huber + LightGBM + HistGBM + PyTorch MPS ResMLP + AlphaNet-GRU）· 86 项跨流派因果因子 · 按年滚动（11 折）· 10 分片排名缓冲 · 次日开盘执行 · 单边 5 bp 扣费","model_col_header":"6模型(R/H/L/G/M/A)","turnover_note":"10 分片重叠持仓 + 前 80 名排名缓冲，将日均单边换手控制在 ~5.4%/日（约每 10 天换半仓）","sidebar_note":"10 年对冲信息比 (+0.69) 与回撤 (-15.1%) 更稳健；采用 86 项四大流派因子与按年滚动训练。","data_url":"data/v1.a3b","size_mb":5.18}];
 const DATA_CACHE = {};
 let BM_READY = false;
 const BM_SP = new Map();
@@ -528,31 +528,35 @@ function calcSpanStats(s, e) {
   const annEw = Math.pow(1 + cumEw, 252 / n) - 1;
   const annHe = Math.pow(1 + cumHe, 252 / n) - 1;
   const annLs = Math.pow(1 + cumLs, 252 / n) - 1;
-  let pkLo = 1, mddLo = 0, pkHe = 1, mddHe = 0, pkEw = 1, mddEw = 0;
+  let pkLo = 1, mddLo = 0, pkHe = 1, mddHe = 0, pkEw = 1, mddEw = 0, pkLs = 1, mddLs = 0;
   let sumTo = 0, buys = 0, sells = 0, rebs = 0;
-  const rLo = [], rHe = [];
+  const rLo = [], rHe = [], rLs = [];
   for (let i = s; i <= e; i++) {
-    const lo = SERIES[i][1] / bLo, ew = SERIES[i][2] / bEw, he = SERIES[i][3] / bHe;
+    const lo = SERIES[i][1] / bLo, ew = SERIES[i][2] / bEw, he = SERIES[i][3] / bHe, ls = SERIES[i][4] / bLs;
     if (lo > pkLo) pkLo = lo; mddLo = Math.min(mddLo, lo / pkLo - 1);
     if (ew > pkEw) pkEw = ew; mddEw = Math.min(mddEw, ew / pkEw - 1);
     if (he > pkHe) pkHe = he; mddHe = Math.min(mddHe, he / pkHe - 1);
+    if (ls > pkLs) pkLs = ls; mddLs = Math.min(mddLs, ls / pkLs - 1);
     sumTo += SERIES[i][8];
     buys += SERIES[i][10]; sells += SERIES[i][11]; rebs += SERIES[i][12];
     rLo.push(SERIES[i][5] / 10000);
-    rHe.push((SERIES[i][5] - SERIES[i][6]) / 10000);
+    const prevHe = i > 0 ? SERIES[i - 1][3] : 1.0;
+    rHe.push(prevHe > 0 ? (SERIES[i][3] / prevHe - 1) : ((SERIES[i][5] - SERIES[i][6]) / 10000));
+    rLs.push(SERIES[i][7] / 10000);
   }
   const sharpe = (arr) => {
     const m = arr.reduce((a,b)=>a+b,0)/arr.length;
     const v = arr.reduce((a,b)=>a+(b-m)*(b-m),0)/(arr.length-1||1);
     return v > 0 ? m / Math.sqrt(v) * Math.sqrt(252) : 0;
   };
-  return { n, cumLo, cumEw, cumHe, cumLs, annLo, annEw, annHe, annLs, mddLo, mddEw, mddHe,
-    shLo: sharpe(rLo), irHe: sharpe(rHe), avgTo: sumTo / n, buys, sells, rebs };
+  return { n, cumLo, cumEw, cumHe, cumLs, annLo, annEw, annHe, annLs, mddLo, mddEw, mddHe, mddLs,
+    shLo: sharpe(rLo), irHe: sharpe(rHe), shLs: sharpe(rLs), avgTo: sumTo / n, buys, sells, rebs };
 }
 
 function renderKPIs() {
   const st = calcSpanStats(viewStart, viewEnd);
-  const loLbl = activeVersion === 'v5' ? 'LO50' : 'LO30';
+  const loLbl = activeVersion === 'v5' ? 'LO50' : (activeVersion === 'v6' ? 'LO30(护盾)' : 'LO30');
+  const heLbl = activeVersion === 'v6' ? '满仓LO30对冲大盘' : `${loLbl} 对冲大盘`;
   const lsLbl = activeVersion === 'v5' ? 'LS50' : 'LS30';
   let idxNote = '';
   if (BM_READY && SERIES.length) {
@@ -565,8 +569,8 @@ function renderKPIs() {
   const cards = [
     { lbl: `策略 ${loLbl} 累计 / 年化 (5bp)`, val: fmtPct(st.cumLo), cls: st.cumLo >= 0 ? 'pos' : 'neg', note: `年化 ${fmtPct(st.annLo)} · 夏普 ${st.shLo.toFixed(2)} · 回撤 ${fmtPct(st.mddLo,1)}` },
     { lbl: '大盘基准 · Top-500 / 标普 / 纳指', val: fmtPct(st.cumEw), cls: 'blu', note: `Top-500 等权年化 ${fmtPct(st.annEw)}${idxNote}` },
-    { lbl: `纯超额收益 (${loLbl} 对冲大盘)`, val: fmtPct(st.cumHe), cls: st.cumHe >= 0 ? 'amb' : 'neg', note: `年化超额 ${fmtPct(st.annHe)} · 信息比 ${st.irHe.toFixed(2)} · 回撤 ${fmtPct(st.mddHe,1)}` },
-    { lbl: `多空市场中性 ${lsLbl} (5bp)`, val: fmtPct(st.cumLs), cls: st.cumLs >= 0 ? 'pos' : 'neg', note: `年化 ${fmtPct(st.annLs)} · 零大盘敞口参考` },
+    { lbl: `纯超额收益 (${heLbl})`, val: fmtPct(st.cumHe), cls: st.cumHe >= 0 ? 'amb' : 'neg', note: `年化超额 ${fmtPct(st.annHe)} · 信息比 ${st.irHe.toFixed(2)} · 回撤 ${fmtPct(st.mddHe,1)}` },
+    { lbl: `多空市场中性 ${lsLbl} (5bp)`, val: fmtPct(st.cumLs), cls: st.cumLs >= 0 ? 'pos' : 'neg', note: `年化 ${fmtPct(st.annLs)} · 夏普 ${st.shLs.toFixed(2)} · 回撤 ${fmtPct(st.mddLs,1)}` },
     { lbl: '交易频率 · 日均单边换手', val: st.avgTo.toFixed(2) + '%/日', cls: '', note: `约 ${(st.avgTo * 5).toFixed(1)}%/周 · 平均持股 ~${(100 / Math.max(st.avgTo, 0.1)).toFixed(0)} 交易日` },
     { lbl: '区间实质调仓总笔数', val: (st.buys + st.sells + st.rebs).toLocaleString(), cls: '', note: `新开仓 ${st.buys} · 清仓 ${st.sells} · 加减仓 ${st.rebs}` },
   ];
@@ -811,9 +815,11 @@ function renderDayDetail() {
   const r = SERIES[selectedIdx];
   document.getElementById('cur-date').textContent = fmtDate(r[0]);
   document.getElementById('day-slider').value = selectedIdx;
-  const exBp = (r[5] - r[6]).toFixed(1);
+  const prevHe = selectedIdx > 0 ? SERIES[selectedIdx - 1][3] : 1.0;
+  const exBpVal = prevHe > 0 ? ((r[3] / prevHe - 1) * 10000) : (r[5] - r[6]);
+  const loTag = activeVersion === 'v5' ? 'LO50' : (activeVersion === 'v6' ? 'LO30(护盾)' : 'LO30');
   document.getElementById('day-quick-stats').innerHTML =
-    `当日 LO30 <b class="${r[5]>=0?'pos':'neg'}">${r[5]>=0?'+':''}${(r[5]/100).toFixed(2)}%</b> · 大盘 <b class="blu">${r[6]>=0?'+':''}${(r[6]/100).toFixed(2)}%</b> · 超额 <b class="${(r[5]-r[6])>=0?'amb':'neg'}">${(r[5]-r[6])>=0?'+':''}${(exBp/100).toFixed(2)}%</b> · 单边换手 <b>${r[8].toFixed(2)}%</b> · 持仓 <b>${r[9]}</b> 只 · 买 <b>${r[10]}</b> / 卖 <b>${r[11]}</b> / 调 <b>${r[12]}</b>`;
+    `当日 ${loTag} <b class="${r[5]>=0?'pos':'neg'}">${r[5]>=0?'+':''}${(r[5]/100).toFixed(2)}%</b> · 大盘 <b class="blu">${r[6]>=0?'+':''}${(r[6]/100).toFixed(2)}%</b> · 超额 <b class="${exBpVal>=0?'amb':'neg'}">${exBpVal>=0?'+':''}${(exBpVal/100).toFixed(2)}%</b> · 单边换手 <b>${r[8].toFixed(2)}%</b> · 持仓 <b>${r[9]}</b> 只 · 买 <b>${r[10]}</b> / 卖 <b>${r[11]}</b> / 调 <b>${r[12]}</b>`;
 
   const holds = HOLDINGS[selectedIdx] || [];
   document.getElementById('hold-title').textContent = `当日具体持仓明细 · ${fmtDate(r[0])}（共 ${holds.length} 只，按权重排序）`;
@@ -978,7 +984,7 @@ async function switchVersion(verId) {
     if (!DATA_CACHE[spec.id]) {
       statusEl.className = 'load-bar';
       statusEl.style.display = 'flex';
-      statusEl.textContent = `正在加载并解压 ${spec.short_name} 完整 2,617 日明细数据（${spec.size_mb} MB）...`;
+      statusEl.textContent = `正在加载并解压 ${spec.short_name} 完整历史交易日明细数据（${spec.size_mb} MB）...`;
       const resp = await fetch(spec.data_url);
       if (!resp.ok) throw new Error(`HTTP ${resp.status} 加载 ${spec.data_url} 失败`);
       const buf = await resp.arrayBuffer();
@@ -1009,7 +1015,7 @@ async function switchVersion(verId) {
     const h2Btn = document.querySelector('#range-btns button[data-range="2026h2"]');
     if (h2Btn) h2Btn.style.display = SERIES.some(r => r[0] >= 20260608) ? '' : 'none';
     const legLo = document.getElementById('leg-lo');
-    if (legLo) legLo.textContent = spec.id === 'v5' ? '策略 LO50（选前50·风控）' : '策略 LO30（选前30·缓冲）';
+    if (legLo) legLo.textContent = spec.id === 'v5' ? '策略 LO50（选前50·风控）' : (spec.id === 'v6' ? '策略 LO30（基本面+危机护盾）' : '策略 LO30（选前30·缓冲）');
     const legLs = document.getElementById('leg-ls');
     if (legLs) legLs.textContent = spec.id === 'v5' ? '多空 LS50' : '多空 LS30';
 
@@ -1070,7 +1076,7 @@ bindCanvasInteractive('nav-canvas', 'nav-tip', (idx) => {
   const r = SERIES[idx];
   const bLo = viewStart > 0 ? SERIES[viewStart-1][1] : 1, bEw = viewStart > 0 ? SERIES[viewStart-1][2] : 1;
   const bHe = viewStart > 0 ? SERIES[viewStart-1][3] : 1, bLs = viewStart > 0 ? SERIES[viewStart-1][4] : 1;
-  const loLbl = activeVersion === 'v5' ? 'LO50' : 'LO30';
+  const loLbl = activeVersion === 'v5' ? 'LO50' : (activeVersion === 'v6' ? 'LO30(护盾)' : 'LO30');
   const lsLbl = activeVersion === 'v5' ? 'LS50' : 'LS30';
   let bmHtml = '';
   if (BM_READY) {
